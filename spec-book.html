@@ -332,6 +332,7 @@ function statusPill(s) {
 function renderHeader() {
   const p = proj(S.projectId);
   const box = $("tiles"); box.replaceChildren();
+  box.hidden = true; // summary tiles off until the numbers are verified
   const tile = (label, value, color) => box.append(h("div", { class: "tile", style: color ? `--tc: var(${color})` : null },
     h("span", { class: "tval", text: value }), h("span", { class: "tlabel", text: label })));
   if (S.view === "compare") {
