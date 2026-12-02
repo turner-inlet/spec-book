@@ -115,18 +115,6 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
   .vs-cell::before, .vs-std::before { content: attr(data-p); font-size: .7rem; font-weight: 700; color: var(--muted); }
 }
 
-/* Trade budgets */
-.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
-table { border-collapse: collapse; width: 100%; font-size: .82rem; }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--col); }
-td.r, th.r { text-align: right; }
-tr.group td { background: var(--col); font-weight: 700; }
-.colhead b { font-size: .9rem; text-transform: none; letter-spacing: 0; color: var(--ink); display: block; font-weight: 700; }
-.num { font-variant-numeric: tabular-nums; }
-.save { color: var(--save); font-weight: 600; }
-h2.sec { font-size: .92rem; font-weight: 600; margin: 26px 0 10px; }
-
 /* Lightbox, toast */
 .lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(6,21,31,.82); display: grid; place-items: center; padding: 24px; cursor: zoom-out; }
 .lightbox figure { margin: 0; background: #fff; border-radius: 10px; padding: 14px; max-width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; cursor: default; }
@@ -199,9 +187,6 @@ function h(tag, props, ...kids) {
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? "").replace(/[$,]/g, "")); return isFinite(n) ? n : 0; };
 const has = v => v !== undefined && v !== null && String(v).trim() !== "";
-const fmt0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const fint = new Intl.NumberFormat("en-US");
-const money = v => fmt0.format(v || 0);
 const safeUrl = u => (typeof u === "string" && /^https:\/\//i.test(u.trim())) ? u.trim() : null;
 const imgSrc = id => (typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id)) ? "/_blob/" + id : null;
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "source"; } };
@@ -221,7 +206,6 @@ const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["comm
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
-const TRADES = [["floor", "Flooring & tile"], ["casework", "Cabinets & countertops"], ["paint", "Painting & wallcovering"], ["appliances", "Appliances"], ["doors", "Doors, hardware & Div 10"], ["blinds", "Window treatments"]].map(([k, v]) => [k, tc(v)]);
 const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed, style per drawings", "--warn"], design: ["Design drawings", "--warn"], contract: ["Contract", "--na"] };
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--info"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
@@ -349,33 +333,6 @@ function renderMain() {
     }
     m.append(grid);
   }
-  renderTradeTable(m);
-}
-
-/* ---------- trade budgets ---------- */
-const tradeAmt = (p, k) => num(p?.trades?.[k]);
-const hasTrade = (p, k) => has(p?.trades?.[k]);
-const finishTotal = p => TRADES.reduce((s, [k]) => s + tradeAmt(p, k), 0);
-const perUnit = (p, v) => num(p?.units) && v ? v / num(p.units) : null;
-const tradeCols = () => sortedProjects().reverse().filter(p => TRADES.some(([k]) => hasTrade(p, k)));
-function renderTradeTable(m) {
-  const cols = tradeCols(); if (!cols.length) return;
-  const head = h("tr", null, h("th", { text: "Trade budget (whole project, units + clubhouse)" }), cols.map(p => h("th", { class: "colhead r" }, h("b", { text: p.name }),
-    h("span", { text: num(p.units) ? `${fint.format(num(p.units))} units` : "Units not set" }))));
-  const tb = h("tbody");
-  const row = (label, vals, cls, notes) => {
-    const pus = vals.map((v, i) => perUnit(cols[i], v)).filter(Boolean);
-    const low = pus.length > 1 ? Math.min(...pus) : null;
-    tb.append(h("tr", { class: cls || null }, h("td", null, h("b", { text: label })), vals.map((v, i) => {
-      const pu = perUnit(cols[i], v), note = notes?.[i];
-      return h("td", { class: "r num" }, v ? h("div", { text: money(v) }) : h("span", { class: "muted", text: "-" }),
-        pu ? h("div", { class: pu === low ? "save" : "muted", text: `${money(pu)} / unit` }) : null,
-        note ? h("div", { class: "muted", style: "font-size:.7rem;max-width:22ch;margin-left:auto", text: note }) : null);
-    })));
-  };
-  for (const [k, label] of TRADES) if (cols.some(p => hasTrade(p, k))) row(label, cols.map(p => tradeAmt(p, k)), null, cols.map(p => p.tradeNotes?.[k] || ""));
-  row("Interior Finish Trades", cols.map(finishTotal), "group");
-  m.append(h("h2", { class: "sec", text: "Contract Trade Budgets (Whole Project)" }), h("div", { class: "scroll" }, h("table", null, h("thead", null, head), tb)));
 }
 
 /* ---------- lightbox ---------- */
@@ -394,7 +351,7 @@ function lightbox(f) {
   document.body.append(box);
 }
 
-/* ---------- export: the same table, plus trade budgets ---------- */
+/* ---------- export: the same table as the page ---------- */
 const LINK0 = 6; // first project link column in the export table
 function exportTable() {
   const cols = columns();
@@ -414,16 +371,6 @@ function buildWorkbook() {
   ws["!cols"] = [{ wch: 16 }, { wch: 16 }, { wch: 24 }, { wch: 50 }, { wch: 10 }, { wch: 18 }, ...cols.flatMap(() => [{ wch: 48 }, { wch: 40 }])];
   ws["!autofilter"] = { ref: ws["!ref"] };
   X.utils.book_append_sheet(wb, ws, "Finish Standards");
-  const tcols = tradeCols();
-  if (tcols.length) {
-    const tr = [["Trade", ...tcols.flatMap(p => [`${p.name} $`, `${p.name} $/unit`, `${p.name} scope`])]];
-    for (const [k, label] of TRADES) tr.push([label, ...tcols.flatMap(p => [tradeAmt(p, k) || "", perUnit(p, tradeAmt(p, k)) || "", p.tradeNotes?.[k] || ""])]);
-    tr.push(["Interior finish trades", ...tcols.flatMap(p => [finishTotal(p) || "", perUnit(p, finishTotal(p)) || "", ""])]);
-    const wt = X.utils.aoa_to_sheet(tr);
-    for (let R = 1; R < tr.length; R++) tcols.forEach((_, i) => [1 + i * 3, 2 + i * 3].forEach(C => { const c = wt[X.utils.encode_cell({ r: R, c: C })]; if (c && c.t === "n") c.z = '"$"#,##0'; }));
-    wt["!cols"] = [{ wch: 28 }, ...tcols.flatMap(() => [{ wch: 14 }, { wch: 12 }, { wch: 40 }])];
-    X.utils.book_append_sheet(wb, wt, "Trade budgets");
-  }
   return X.write(wb, { bookType: "xlsx", type: "array" });
 }
 function buildCSV() {
