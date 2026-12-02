@@ -56,19 +56,28 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .hdr-actions .btn:hover { background: rgba(238,243,244,.10); }
 @media (max-width: 560px) { header.top { padding-block: 9px; margin-bottom: 12px; } .brandmark { width: 26px; height: 26px; } .eyebrow { font-size: .56rem; letter-spacing: .16em; } h1 { font-size: 1.1rem; } .sub { display: none; } }
 
+/* Toolbar: area tabs, differences switch, search, category */
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 16px; }
+.seg { display: inline-flex; background: var(--col); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; font-size: .82rem; font-weight: 600; color: var(--muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; line-height: 1.2; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(10,37,56,.14); }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { width: 30px; height: 18px; border-radius: 9px; background: var(--border); position: relative; transition: background .15s; flex: none; }
+.switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.switch input:checked + .track { background: var(--accent-ink); }
+.switch input:checked + .track::after { transform: translateX(12px); }
+.switch:has(input:checked) { color: var(--ink); }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toolbar .search { width: 220px; }
+.toolbar #catf { width: auto; }
+@media (max-width: 560px) { .toolbar .search, .toolbar #catf { flex: 1 1 100%; width: 100%; } .toolbar > .grow { display: none; } .seg { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .seg button { flex: none; white-space: nowrap; } }
 /* Controls */
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 12px; }
-.lbl { font-size: .66rem; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
-.chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.chip-btn { font-size: .78rem; cursor: pointer; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 6px 11px; display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
-.chip-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
-.chip-btn b { font-weight: 600; }
 .input { border: 1px solid var(--border); background: var(--surface); padding: 7px 10px; border-radius: 7px; min-width: 0; }
 .search { width: 260px; max-width: 100%; }
 .grow { flex: 1 1 auto; }
-@media (max-width: 560px) { .search, #catf { flex: 1 1 100%; width: 100%; } .controls > .grow { display: none; } }
 .btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 13px; font-weight: 600; font-size: .82rem; cursor: pointer; border-radius: 7px; white-space: nowrap; color: var(--ink); }
-.checktoggle { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; cursor: pointer; }
 .note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: .86rem; }
 .empty { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 36px 20px; text-align: center; color: var(--muted); }
 
@@ -83,7 +92,7 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .vs { display: flex; flex-direction: column; gap: 8px; }
 .vs-head, .vs-row { display: grid; grid-template-columns: 160px minmax(0, .85fr) repeat(var(--ncol), minmax(0, 1fr)); gap: 12px; align-items: start; }
 .vs-head { padding: 8px 13px; border-bottom: 2px solid var(--accent); position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr-h)); background: var(--bg); z-index: 5; }
-.vs-head b { font-size: .92rem; }
+.vs-head b { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .vs-head .stdh { color: var(--accent-ink); }
 .vs-zone { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-top: 10px; }
 .vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 12px; row-gap: 0; }
@@ -159,14 +168,13 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 </header>
 
 <div class="wrap">
-  <div class="controls">
-    <span class="lbl">Area</span>
-    <div id="zones" class="chips"></div>
+  <div class="toolbar">
+    <div id="zones" class="seg" role="group" aria-label="Area"></div>
+    <label class="switch"><input id="diffonly" type="checkbox"><span class="track" aria-hidden="true"></span>Differences only</label>
     <span class="grow"></span>
-    <input id="q" class="input search" type="search" placeholder="Search products, makers, line items" aria-label="Search">
+    <input id="q" class="input search" type="search" placeholder="Search" aria-label="Search products, makers, line items">
     <select id="catf" class="input" aria-label="Filter by category"></select>
   </div>
-  <div id="bar" class="controls"></div>
   <div id="notes"></div>
   <main id="main"></main>
 </div>
@@ -217,7 +225,7 @@ const CATS = [
   ["WT","Window treatments"],["AM","Amenity FF&E"],["OT","Other"]
 ].map(([k, v]) => [k, tc(v)]);
 const CAT = Object.fromEntries(CATS);
-const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]].map(([k, v]) => [k, tc(v)]);
+const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Other"], ["all", "All areas"]].map(([k, v]) => [k, tc(v)]);
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
@@ -281,10 +289,8 @@ const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Mod
 function renderZones() {
   const box = $("zones"); box.replaceChildren();
   for (const [k, label] of ZONES) {
-    const n = k === "all" ? finishes.length : finishes.filter(f => zoneOf(f) === k).length;
-    if (!n && k !== "all" && k !== S.zone) continue;
-    box.append(h("button", { class: "chip-btn", "aria-pressed": String(S.zone === k), onclick: () => { S.zone = k; store("zone", k); renderAll(); } },
-      h("b", { text: label }), h("span", { class: "muted", text: String(n) })));
+    if (k !== "all" && k !== S.zone && !finishes.some(f => zoneOf(f) === k)) continue;
+    box.append(h("button", { type: "button", "aria-pressed": String(S.zone === k), onclick: () => { S.zone = k; store("zone", k); renderAll(); }, text: label }));
   }
 }
 function renderNotes() {
@@ -330,24 +336,15 @@ function productCard(f, i) {
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
     links.length ? h("div", { class: "foot" }, links) : h("div"));
 }
-function renderBar(all) {
-  const counts = { same: 0, maker: 0, diff: 0, unknown: 0, only: 0 }; all.forEach(r => counts[r.state]++);
-  $("bar").replaceChildren(
-    h("label", { class: "checktoggle" }, h("input", { type: "checkbox", checked: S.diffOnly || null, onchange: e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); } }), "Differences Only"),
-    h("span", { class: "src", style: "--sc: var(--accent-ink)", text: `Standards ${all.filter(r => r.std).length} of ${all.length}` }),
-    h("span", { class: "grow" }),
-    ...Object.entries(MATCH).map(([k, [label, c]]) => h("span", { class: "src", style: `--sc: var(${c})`, text: `${label} ${counts[k]}` })));
-}
 function renderMain() {
   const m = $("main"); m.replaceChildren();
-  if (!finishes.length) { $("bar").replaceChildren(); m.append(h("div", { class: "empty", text: loaded || offline ? "No data in this view." : "Loading the spec book..." })); return; }
+  if (!finishes.length) { m.append(h("div", { class: "empty", text: loaded || offline ? "No data in this view." : "Loading the spec book..." })); return; }
   const cols = columns(), all = buildRows(matches);
-  renderBar(all);
   const list = S.diffOnly ? all.filter(r => r.state !== "same") : all;
   if (!list.length) m.append(h("div", { class: "empty", text: S.diffOnly && all.length ? "Every line item here uses the same product on every project." : "No line items match this search." }));
   else {
     const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` },
-      h("div", { class: "vs-head" }, h("span"), h("b", { class: "stdh", text: "Inlet Standard" }), cols.map(p => h("b", { text: p.name }))));
+      h("div", { class: "vs-head" }, h("b", { text: "Line Item" }), h("b", { class: "stdh", text: "Inlet Standard" }), cols.map(p => h("b", { text: p.name }))));
     let lastZone = null;
     for (const r of list) {
       if (S.zone === "all" && r.zone !== lastZone) { grid.append(h("div", { class: "vs-zone", text: zoneName(r.zone) })); lastZone = r.zone; }
@@ -422,6 +419,8 @@ $("catf").append(h("option", { value: "all", text: "All categories" }), ...CATS.
 $("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(); });
 $("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
 $("btn-export").addEventListener("click", exportXlsx);
+$("diffonly").checked = S.diffOnly;
+$("diffonly").addEventListener("change", e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); });
 try { new ResizeObserver(([e]) => document.documentElement.style.setProperty("--hdr-h", Math.ceil(e.target.offsetHeight) + "px")).observe($("top")); } catch (e) {}
 renderAll();
 
