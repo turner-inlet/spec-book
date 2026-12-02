@@ -116,7 +116,8 @@ textarea.input { resize: vertical; min-height: 64px; }
 .card.click { cursor: pointer; }
 .card.click:hover { border-color: var(--dc); }
 .photo { position: relative; aspect-ratio: 4 / 3; max-width: 100%; background: var(--col); background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--hatch) 9px 10px); overflow: hidden; }
-.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+.pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .68rem; padding: 4px 8px; }
 .photo .nophoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: .74rem; }
 .tag { position: absolute; left: 8px; top: 8px; background: var(--navy); color: var(--hdr-ink); font-size: .68rem; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; }
 .ex { position: absolute; right: 8px; top: 8px; background: var(--warn); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; }
@@ -210,7 +211,6 @@ legend { font-weight: 700; font-size: .88rem; padding: 0 6px; }
   <nav class="tabs" aria-label="Views">
     <a href="#book" data-view="book">Spec Book</a>
     <a href="#compare" data-view="compare">Compare</a>
-    <a href="#ve" data-view="ve">VE Log</a>
   </nav>
   <div id="tiles" class="pulse"></div>
   <div class="controls">
@@ -219,6 +219,10 @@ legend { font-weight: 700; font-size: .88rem; padding: 0 6px; }
     <span class="grow"></span>
     <input id="q" class="input search" type="search" placeholder="Search products, makers, areas" aria-label="Search finishes">
     <select id="catf" class="input" style="width:auto" aria-label="Filter by category"></select>
+  </div>
+  <div class="controls">
+    <span class="lbl">Area</span>
+    <div id="zones" class="chips"></div>
   </div>
   <div id="notes"></div>
   <main id="main"></main>
@@ -239,7 +243,9 @@ const UNITS = ["SF","SY","LF","EA","SET","UNIT","GAL","LS"];
 const STATUS = [["draft","Draft","--st-draft"],["specified","Specified","--st-spec"],["submittal","Submittal","--st-sub"],["approved","Approved","--st-appr"],["ordered","Ordered","--st-ord"]];
 const VE_STATUS = [["proposed","Proposed"],["accepted","Accepted"],["rejected","Rejected"]];
 
-const S = { view: "book", projectId: null, q: "", cat: "all", compareTarget: null };
+const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", compareTarget: null };
+const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]];
+const zoneOf = f => f.zone || "unassigned";
 let db = null, assets = null, downloads = null, canWrite = false;
 let projects = [], finishes = [], loadedP = false, loadedF = false, offline = false;
 
@@ -277,6 +283,23 @@ const veExt = f => num(f.ve?.unitCost) * num(f.qty);
 const savings = f => hasVE(f) && has(f.ve.unitCost) ? ext(f) - veExt(f) : 0;
 const proj = id => projects.find(p => p.id === id);
 const projFinishes = id => finishes.filter(f => f.projectId === id);
+const TRADES = [
+  ["floor", "Flooring & tile", true],
+  ["casework", "Cabinets & countertops", true],
+  ["paint", "Painting & wallcovering", true],
+  ["appliances", "Appliances", true],
+  ["doors", "Doors, hardware & Div 10", true],
+  ["blinds", "Window treatments", true],
+];
+const tradeAmt = (p, k) => num(p?.trades?.[k]);
+const hasTrade = (p, k) => has(p?.trades?.[k]);
+function tradeTotals(p) {
+  let finish = 0, all = 0;
+  for (const [k, , isFinish] of TRADES) { const a = tradeAmt(p, k); all += a; if (isFinish) finish += a; }
+  return { finish, all };
+}
+const perUnit = (p, v) => num(p?.units) && v ? v / num(p.units) : null;
+
 function totals(pid) {
   const list = projFinishes(pid);
   let base = 0, proposed = 0, accepted = 0, rejected = 0, veCount = 0;
@@ -291,6 +314,7 @@ function sortedProjects() {
 }
 function matches(f) {
   if (S.cat !== "all" && f.category !== S.cat) return false;
+  if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
   if (!S.q) return true;
   const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.application, f.size, f.notes, CAT[f.category], f.ve?.name, f.ve?.manufacturer, f.ve?.product].join(" ").toLowerCase();
   return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
@@ -312,41 +336,32 @@ function renderHeader() {
     h("span", { class: "tval", text: value }), h("span", { class: "tlabel", text: label })));
   if (S.view === "compare") {
     $("tb-title").textContent = "Comp Set Comparison";
-    $("tb-sub").textContent = "Every line across the projects side by side, matched by category and area. Copy a comp selection into an active project, or set it as a VE alternate.";
-    const comps = projects.filter(x => x.role === "comp");
-    const perUnit = comps.filter(c => num(c.units) && totals(c.id).base).map(c => totals(c.id).base / num(c.units));
-    tile("Projects", String(projects.length));
-    tile("Comps", String(comps.length), "--st-spec");
-    tile("Finishes", fint.format(finishes.length));
-    tile("Line items", fint.format(new Set(finishes.map(rowKey)).size));
-    tile("Comp avg / unit", perUnit.length ? money(perUnit.reduce((a, b) => a + b, 0) / perUnit.length) : "-", "--warn");
-    tile("VE options", String(finishes.filter(hasVE).length), "--save");
+    $("tb-sub").textContent = "Contract trade budgets per apartment unit, then every product side by side, matched by area and category.";
+    for (const c of sortedProjects().reverse().filter(x => x.role === "comp")) {
+      const pu = perUnit(c, tradeTotals(c).finish);
+      tile(`${c.name} finishes / unit`, pu ? money(pu) : "-", "--warn");
+    }
+    tile("Products", fint.format(finishes.length));
+    tile("With photo", fint.format(finishes.filter(f => imgSrc(f.imageId)).length), "--st-spec");
+    tile("With link", fint.format(finishes.filter(f => safeUrl(f.url)).length), "--st-spec");
     return;
   }
   if (!p) {
     $("tb-title").textContent = "Finish Spec Book";
     $("tb-sub").textContent = loadedF ? "" : "Loading projects...";
-    tile("Projects", String(projects.length)); tile("Finishes", String(finishes.length));
+    tile("Projects", String(projects.length)); tile("Products", String(finishes.length));
     return;
   }
-  const t = totals(p.id);
+  const list = projFinishes(p.id);
   $("tb-title").textContent = p.name || "Untitled project";
-  $("tb-sub").textContent = [p.role === "comp" ? "Comp set" : "Active project", p.location, has(p.units) ? fint.format(num(p.units)) + " units" : null, has(p.sf) ? fint.format(num(p.sf)) + " GSF" : null, p.year].filter(has).join(" · ");
-  if (S.view === "ve") {
-    tile("Base finish cost", money(t.base));
-    tile("VE options", String(t.veCount), "--st-spec");
-    tile("Proposed savings", money(t.proposed), "--warn");
-    tile("Accepted savings", money(t.accepted), "--save");
-    tile("Revised total", money(t.revised));
-    tile("Revised / unit", num(p.units) ? money(t.revised / num(p.units)) : "-");
-  } else {
-    tile("Finishes", String(t.count));
-    tile("With photo", String(projFinishes(p.id).filter(f => imgSrc(f.imageId)).length), "--st-spec");
-    tile("With link", String(projFinishes(p.id).filter(f => safeUrl(f.url)).length), "--st-spec");
-    tile("Finish cost", money(t.base));
-    tile("Per unit", num(p.units) ? money(t.base / num(p.units)) : "-", "--warn");
-    tile("Accepted VE", money(t.accepted), "--save");
-  }
+  $("tb-sub").textContent = [p.role === "comp" ? "Comp set" : "Upcoming project", p.location, has(p.units) ? fint.format(num(p.units)) + " units" : null, has(p.sf) ? fint.format(num(p.sf)) + " GSF" : null, p.year].filter(has).join(" · ");
+  const tt = tradeTotals(p);
+  tile("Products", String(list.length));
+  tile("With photo", String(list.filter(f => imgSrc(f.imageId)).length), "--st-spec");
+  tile("With link", String(list.filter(f => safeUrl(f.url)).length), "--st-spec");
+  tile("Units", has(p.units) ? fint.format(num(p.units)) : "-");
+  tile("Finish trades", tt.finish ? money(tt.finish) : "-");
+  tile("Finish trades / unit", perUnit(p, tt.finish) ? money(perUnit(p, tt.finish)) : "-", "--warn");
 }
 
 function renderTabs() {
@@ -400,7 +415,6 @@ function renderMain() {
     return;
   }
   if (S.view === "compare") return renderCompare(m);
-  if (S.view === "ve") return renderVE(m);
   return renderBook(m);
 }
 
@@ -430,18 +444,21 @@ function card(f) {
   if (!imgSrc(f.imageId)) ph.append(h("span", { class: "nophoto", text: "No photo" }));
   ph.append(h("span", { class: "tag", text: f.code || "-" }));
   if (f.example) ph.append(h("span", { class: "ex", text: "Example" }));
+  if (imgSrc(f.imageId) && has(f.photoNote)) ph.append(h("span", { class: "pnote", text: f.photoNote }));
   const kv = h("dl", { class: "kv" });
   const add = (k, v) => { if (has(v)) kv.append(h("dt", { text: k }), h("dd", { text: v })); };
+  if (S.zone === "all") add("Area", (ZONES.find(z => z[0] === zoneOf(f)) || [, ""])[1]);
   add("Color", f.color); add("Size", f.size);
-  const unitTxt = has(f.unitCost) ? `${money(num(f.unitCost), true)} / ${f.unit || "EA"}` : "No price";
+  const unitTxt = `${money(num(f.unitCost), true)} / ${f.unit || "EA"}`;
   const qtyTxt = has(f.qty) ? ` × ${fint.format(num(f.qty))}` : "";
   const body = h("div", { class: "card-body" },
     has(f.application) ? h("span", { class: "app", text: f.application }) : null,
     h("h3", { text: f.name || f.product || "Unnamed finish" }),
     has(f.manufacturer) || has(f.product) ? h("p", { class: "maker", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
     kv,
-    h("div", { class: "cost" }, h("span", { class: "muted num", text: unitTxt + qtyTxt }), h("span", { class: "ext num", text: has(f.qty) && has(f.unitCost) ? money(ext(f)) : "" })),
-    h("div", { class: "foot" }, statusPill(f.status),
+    has(f.unitCost) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: unitTxt + qtyTxt }), h("span", { class: "ext num", text: has(f.qty) ? money(ext(f)) : "" }))
+      : has(f.qty) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: `Qty ${fint.format(num(f.qty))} ${f.unit || ""}`.trim() })) : null,
+    h("div", { class: "foot" }, h("span"),
       url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗", onclick: e => e.stopPropagation() }) : h("span", { class: "muted", text: "No link" })));
   const c = h("article", { class: "card" + (canWrite ? " click" : ""), style: `--dc: var(--c-${CAT[f.category] ? f.category : "OT"})`, tabindex: canWrite ? "0" : null }, ph, body);
   if (hasVE(f)) {
@@ -453,9 +470,35 @@ function card(f) {
   return c;
 }
 
-const rowKey = f => (f.category || "OT") + "|" + String(f.application || f.name || "").trim().toLowerCase();
+const rowKey = f => zoneOf(f) + "|" + (f.category || "OT") + "|" + String(f.application || f.name || "").trim().toLowerCase();
+function renderTradeTable(m, cols) {
+  if (!cols.some(p => TRADES.some(([k]) => hasTrade(p, k)))) return;
+  const head = h("tr", null, h("th", { text: "Trade budget (whole project, units + clubhouse)" }), cols.map(p => h("th", { class: "colhead r" }, h("b", { text: p.name }),
+    h("span", { text: num(p.units) ? `${fint.format(num(p.units))} units` : "Units not set" }))));
+  const tb = h("tbody");
+  const row = (label, vals, cls, scopeNotes) => {
+    const pus = vals.map((v, i) => perUnit(cols[i], v)).filter(x => x);
+    const low = pus.length > 1 ? Math.min(...pus) : null;
+    tb.append(h("tr", { class: cls || null }, h("td", null, h("b", { text: label })),
+      vals.map((v, i) => {
+        const pu = perUnit(cols[i], v); const note = scopeNotes?.[i];
+        return h("td", { class: "r num", title: note || null },
+          v ? h("div", { text: money(v) }) : h("span", { class: "muted", text: "-" }),
+          pu ? h("div", { class: pu === low ? "save" : "muted", text: `${money(pu)} / unit` }) : null,
+          note && cls !== "group" ? h("div", { class: "muted", style: "font-size:.7rem;max-width:22ch;margin-left:auto", text: note }) : null);
+      })));
+  };
+  for (const [k, label] of TRADES) {
+    if (!cols.some(p => hasTrade(p, k))) continue;
+    row(label, cols.map(p => tradeAmt(p, k)), null, cols.map(p => p.tradeNotes?.[k] || ""));
+  }
+  row("Interior finish trades", cols.map(p => tradeTotals(p).finish), "group");
+  m.append(h("div", { class: "scroll", style: "margin-bottom:18px" }, h("table", null, h("thead", null, head), tb)));
+}
+
 function renderCompare(m) {
   const cols = sortedProjects().reverse(); // comps first, active last
+  renderTradeTable(m, cols);
   const rows = new Map();
   for (const f of finishes) {
     if (!matches(f)) continue;
@@ -464,10 +507,11 @@ function renderCompare(m) {
     (rows.get(k).cells[f.projectId] ||= []).push(f);
   }
   if (!rows.size) { m.append(h("div", { class: "empty", text: "No finishes match this search." })); return; }
+  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 10px", text: "Products by line item" }));
   const target = canWrite ? proj(S.compareTarget) : null;
   const head = h("tr", null, h("th", { text: "Line item" }),
     cols.map(p => { const t = totals(p.id); return h("th", { class: "colhead" }, h("b", { text: p.name }),
-      h("span", { text: (p.role === "comp" ? "Comp" : "Active") + (num(p.units) ? ` · ${money(t.base / num(p.units))}/unit` : "") })); }));
+      h("span", { text: p.role === "comp" ? "Comp" : "Active" })); }));
   const tb = h("tbody");
   const sorted = [...rows.values()].sort((a, b) => (CAT_ORDER[a.cat] ?? 99) - (CAT_ORDER[b.cat] ?? 99) || natCmp(a.label, b.label));
   let lastCat = null;
@@ -489,7 +533,7 @@ function renderCompare(m) {
         const t = h("div", { class: "t" },
           h("b", { text: f.name || f.product || "Unnamed" }),
           h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
-          h("span", { class: "num", text: has(f.unitCost) ? `${money(num(f.unitCost), true)} / ${f.unit || "EA"}` : "No price" }),
+          has(f.unitCost) ? h("span", { class: "num", text: `${money(num(f.unitCost), true)} / ${f.unit || "EA"}` }) : null,
           low != null && num(f.unitCost) === low && (f.unit || "EA") === mainUnit ? h("span", { class: "low", text: "Lowest" }) : null,
           url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product ↗" }) : null);
         const cellBox = h("div", { class: "cell" }, photoBox(f.imageId, "thumb"), t);
@@ -506,8 +550,6 @@ function renderCompare(m) {
     }
     tb.append(tr);
   }
-  const tot = h("tr", { class: "group" }, h("td", { text: "Finish total" }), cols.map(p => h("td", { class: "num", text: money(totals(p.id).base) })));
-  tb.append(tot);
   m.append(h("div", { class: "scroll" }, h("table", null, h("thead", null, head), tb)));
 }
 
@@ -547,7 +589,7 @@ function renderVE(m) {
 
 function renderAll() {
   if (!proj(S.projectId)) S.projectId = sortedProjects()[0]?.id || null;
-  renderTabs(); renderHeader(); renderProjects(); renderNotes(); renderMain();
+  renderTabs(); renderHeader(); renderProjects(); renderZones(); renderNotes(); renderMain();
   $("btn-add").hidden = !canWrite || S.view === "compare" || !proj(S.projectId);
   $("btn-project").hidden = !canWrite;
   $("btn-export").hidden = !downloads || !finishes.length;
@@ -734,7 +776,10 @@ function openProject(p) {
     fld("p-name", "Project name", inp("p-name", p?.name, { required: true })),
     h("div", { class: "row2" }, fld("p-role", "Role", role), fld("p-year", "Year delivered", inp("p-year", p?.year, { inputmode: "numeric" }))),
     fld("p-loc", "Location", inp("p-loc", p?.location)),
-    h("div", { class: "row2" }, fld("p-units", "Apartment units", inp("p-units", p?.units, { inputmode: "numeric" })), fld("p-sf", "Gross SF", inp("p-sf", p?.sf, { inputmode: "numeric" }))));
+    h("div", { class: "row2" }, fld("p-units", "Apartment units", inp("p-units", p?.units, { inputmode: "numeric" })), fld("p-sf", "Gross SF", inp("p-sf", p?.sf, { inputmode: "numeric" }))),
+    h("fieldset", null, h("legend", { text: "Trade budgets ($)" }),
+      h("div", { class: "row2" }, TRADES.map(([k, label]) => fld("t-" + k, label, inp("t-" + k, p?.trades?.[k], { inputmode: "decimal", placeholder: "0" })))),
+      fld("p-contract", "GC contract ($)", inp("p-contract", p?.contract, { inputmode: "decimal", placeholder: "0" }))));
   const saveBtn = h("button", { class: "btn primary", type: "submit", form: "proj-form", text: isNew ? "Add project" : "Save" });
   let armed = false;
   const del = isNew || projFinishes(p.id).length ? h("span", { class: "muted", text: isNew ? "" : "Delete its finishes to remove a project." }) : h("button", { class: "btn danger", type: "button", text: "Delete", onclick: async () => {
@@ -745,7 +790,9 @@ function openProject(p) {
   async function save() {
     const val = id => ($(id)?.value ?? "").trim();
     if (!val("p-name")) { $("p-name").focus(); return; }
-    const out = { ...(p ? strip(p) : {}), name: val("p-name"), role: role.value, year: val("p-year"), location: val("p-loc"), units: val("p-units").replace(/,/g, ""), sf: val("p-sf").replace(/,/g, "") };
+    const trades = {};
+    for (const [k] of TRADES) { const v = val("t-" + k).replace(/[$,]/g, ""); if (v) trades[k] = v; }
+    const out = { ...(p ? strip(p) : {}), name: val("p-name"), role: role.value, year: val("p-year"), location: val("p-loc"), units: val("p-units").replace(/,/g, ""), sf: val("p-sf").replace(/,/g, ""), trades, contract: val("p-contract").replace(/[$,]/g, "") };
     delete out.example;
     const ref = isNew ? db.collection("projects").doc() : db.collection("projects").doc(p.id);
     saveBtn.disabled = true;
@@ -766,39 +813,41 @@ function buildWorkbook() {
   const linkCol = (ws, C) => { const r = X.utils.decode_range(ws["!ref"]); for (let R = 1; R <= r.e.r; R++) { const c = ws[X.utils.encode_cell({ r: R, c: C })]; if (c && safeUrl(c.v)) c.l = { Target: c.v }; } };
   const nOrBlank = v => has(v) ? num(v) : "";
 
-  const sum = [["Project", "Role", "Location", "Year", "Units", "Gross SF", "Finish items", "Base finish cost", "Cost per unit", "Proposed VE", "Accepted VE", "Revised total"]];
-  for (const p of sortedProjects()) { const t = totals(p.id); sum.push([p.name, p.role === "comp" ? "Comp" : "Active", p.location || "", p.year || "", nOrBlank(p.units), nOrBlank(p.sf), t.count, t.base, num(p.units) ? t.base / num(p.units) : "", t.proposed, t.accepted, t.revised]); }
-  const ws0 = X.utils.aoa_to_sheet(sum); fmtCols(ws0, [7, 8, 9, 10, 11], usd0); ws0["!cols"] = [{ wch: 24 }, { wch: 8 }, { wch: 22 }, { wch: 6 }, { wch: 7 }, { wch: 10 }, { wch: 8 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 14 }];
+  const sum = [["Project", "Role", "Location", "Year", "Units", "Gross SF", "Products", "Interior finish trades", "Finish trades per unit"]];
+  for (const p of sortedProjects()) { const tt = tradeTotals(p); sum.push([p.name, p.role === "comp" ? "Comp" : "Upcoming", p.location || "", p.year || "", nOrBlank(p.units), nOrBlank(p.sf), projFinishes(p.id).length, tt.finish || "", perUnit(p, tt.finish) || ""]); }
+  const ws0 = X.utils.aoa_to_sheet(sum); fmtCols(ws0, [7, 8], usd0); ws0["!cols"] = [{ wch: 20 }, { wch: 10 }, { wch: 32 }, { wch: 6 }, { wch: 7 }, { wch: 10 }, { wch: 9 }, { wch: 20 }, { wch: 20 }];
   X.utils.book_append_sheet(wb, ws0, sheetName("Summary", used));
 
-  const hdr = ["Code", "Category", "Area / application", "Item", "Manufacturer", "Product", "Color / finish", "Size", "Unit", "Unit cost", "Qty", "Extended", "Status", "Supplier", "Product link", "VE item", "VE manufacturer", "VE product", "VE unit cost", "VE extended", "VE savings", "VE status", "VE link", "Notes"];
+  const hdr = ["Code", "Area", "Category", "Application", "Item", "Manufacturer", "Product / model", "Color / finish", "Size", "Qty", "Unit", "Product link", "Source / notes"];
   for (const p of sortedProjects()) {
+    const list = projFinishes(p.id).sort((a, b) => (ZONES.findIndex(z => z[0] === zoneOf(a)) - ZONES.findIndex(z => z[0] === zoneOf(b))) || (CAT_ORDER[a.category] ?? 99) - (CAT_ORDER[b.category] ?? 99) || natCmp(a.code, b.code));
+    if (!list.length) continue;
     const rows = [hdr];
-    const list = projFinishes(p.id).sort((a, b) => (CAT_ORDER[a.category] ?? 99) - (CAT_ORDER[b.category] ?? 99) || natCmp(a.code, b.code));
-    for (const f of list) {
-      const ve = hasVE(f) ? f.ve : null;
-      rows.push([f.code || "", CAT[f.category] || "", f.application || "", f.name || "", f.manufacturer || "", f.product || "", f.color || "", f.size || "", f.unit || "", nOrBlank(f.unitCost), nOrBlank(f.qty), ext(f),
-        (STATUS.find(s => s[0] === f.status) || STATUS[0])[1], f.supplier || "", f.url || "",
-        ve?.name || "", ve?.manufacturer || "", ve?.product || "", ve ? nOrBlank(ve.unitCost) : "", ve && has(ve.unitCost) ? veExt(f) : "", ve && has(ve.unitCost) ? savings(f) : "",
-        ve ? (VE_STATUS.find(s => s[0] === (ve.status || "proposed")) || VE_STATUS[0])[1] : "", ve?.url || "", [f.notes, ve?.notes].filter(has).join(" | ")]);
-    }
+    for (const f of list) rows.push([f.code || "", (ZONES.find(z => z[0] === zoneOf(f)) || [, ""])[1], CAT[f.category] || "", f.application || "", f.name || "", f.manufacturer || "", f.product || "", f.color || "", f.size || "", nOrBlank(f.qty), f.unit || "", f.url || "", f.notes || ""]);
     const ws = X.utils.aoa_to_sheet(rows);
-    fmtCols(ws, [9, 18], usd); fmtCols(ws, [11, 19, 20], usd0); linkCol(ws, 14); linkCol(ws, 22);
-    ws["!cols"] = hdr.map((x, i) => ({ wch: [7, 14, 24, 24, 16, 18, 16, 10, 6, 10, 8, 12, 10, 14, 30, 20, 16, 16, 10, 12, 12, 10, 30, 30][i] }));
+    linkCol(ws, 11);
+    ws["!cols"] = [7, 20, 16, 24, 28, 18, 22, 18, 12, 8, 6, 40, 50].map(w => ({ wch: w }));
     ws["!autofilter"] = { ref: ws["!ref"] };
     X.utils.book_append_sheet(wb, ws, sheetName(p.name, used));
   }
 
   const cols = sortedProjects().reverse();
-  const cmp = [["Category", "Line item", ...cols.flatMap(p => [`${p.name} product`, `${p.name} unit cost`, `${p.name} unit`])]];
+  const cmp = [["Area", "Category", "Line item", ...cols.flatMap(p => [`${p.name} product`, `${p.name} link`])]];
   const rows = new Map();
-  for (const f of finishes) { const k = rowKey(f); if (!rows.has(k)) rows.set(k, { cat: f.category, label: f.application || f.name || "", cells: {} }); (rows.get(k).cells[f.projectId] ||= f); }
+  for (const f of finishes) { const k = rowKey(f); if (!rows.has(k)) rows.set(k, { zone: zoneOf(f), cat: f.category, label: f.application || f.name || "", cells: {} }); (rows.get(k).cells[f.projectId] ||= f); }
   [...rows.values()].sort((a, b) => (CAT_ORDER[a.cat] ?? 99) - (CAT_ORDER[b.cat] ?? 99) || natCmp(a.label, b.label)).forEach(r => {
-    cmp.push([CAT[r.cat] || "", r.label, ...cols.flatMap(p => { const f = r.cells[p.id]; return f ? [[f.manufacturer, f.name, f.product].filter(has).join(" "), nOrBlank(f.unitCost), f.unit || ""] : ["", "", ""]; })]);
+    cmp.push([(ZONES.find(z => z[0] === r.zone) || [, ""])[1], CAT[r.cat] || "", r.label, ...cols.flatMap(p => { const f = r.cells[p.id]; return f ? [[f.manufacturer, f.name, f.product].filter(has).join(" "), f.url || ""] : ["", ""]; })]);
   });
-  const wsC = X.utils.aoa_to_sheet(cmp); fmtCols(wsC, cols.map((_, i) => 3 + i * 3), usd);
-  wsC["!cols"] = [{ wch: 16 }, { wch: 26 }, ...cols.flatMap(() => [{ wch: 32 }, { wch: 11 }, { wch: 6 }])];
+  const wsC = X.utils.aoa_to_sheet(cmp); cols.forEach((_, i) => linkCol(wsC, 4 + i * 2));
+  wsC["!cols"] = [{ wch: 20 }, { wch: 16 }, { wch: 26 }, ...cols.flatMap(() => [{ wch: 36 }, { wch: 40 }])];
   X.utils.book_append_sheet(wb, wsC, sheetName("Compare", used));
+  const tcols = sortedProjects().reverse().filter(p => TRADES.some(([k]) => hasTrade(p, k)));
+  const tr = [["Trade", ...tcols.flatMap(p => [`${p.name} $`, `${p.name} $/unit`, `${p.name} scope`])]];
+  for (const [k, label] of TRADES) tr.push([label, ...tcols.flatMap(p => [tradeAmt(p, k) || "", perUnit(p, tradeAmt(p, k)) || "", p.tradeNotes?.[k] || ""])]);
+  tr.push(["Interior finish trades", ...tcols.flatMap(p => [tradeTotals(p).finish || "", perUnit(p, tradeTotals(p).finish) || "", ""])]);
+  const wsT = X.utils.aoa_to_sheet(tr); fmtCols(wsT, tcols.flatMap((_, i) => [1 + i * 3, 2 + i * 3]), usd0);
+  wsT["!cols"] = [{ wch: 28 }, ...tcols.flatMap(() => [{ wch: 14 }, { wch: 12 }, { wch: 40 }])];
+  X.utils.book_append_sheet(wb, wsT, sheetName("Trade budgets", used));
   return X.write(wb, { bookType: "xlsx", type: "array" });
 }
 function buildCSV() {
@@ -817,16 +866,26 @@ async function exportXlsx() {
 }
 
 /* ---------- wiring ---------- */
-function setView(v) { S.view = ["book", "compare", "ve"].includes(v) ? v : "book"; renderAll(); }
+function setView(v) { S.view = ["book", "compare"].includes(v) ? v : "book"; renderAll(); }
 window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
 $("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(); });
 $("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
+function renderZones() {
+  const box = $("zones"); box.replaceChildren();
+  const pool = S.view === "compare" ? finishes : projFinishes(S.projectId);
+  for (const [k, label] of ZONES) {
+    const n = k === "all" ? pool.length : pool.filter(f => zoneOf(f) === k).length;
+    if (!n && k !== "all" && k !== S.zone) continue;
+    box.append(h("button", { class: "chip-btn", "aria-pressed": String(S.zone === k), onclick: () => { S.zone = k; store("zone", k); renderAll(); } },
+      h("b", { text: label }), h("span", { class: "muted", text: String(n) })));
+  }
+}
 $("btn-add").addEventListener("click", () => openFinish(null));
 $("btn-project").addEventListener("click", () => openProject(null));
 $("btn-export").addEventListener("click", exportXlsx);
 
 renderCatFilter();
-S.view = ["book", "compare", "ve"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "book";
+S.view = ["book", "compare"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "book";
 S.projectId = recall("project");
 renderAll();
 
@@ -836,7 +895,7 @@ renderAll();
   db = d; assets = a; downloads = dl;
   if (!db) { offline = true; loadedF = true; renderAll(); return; }
   const can = u ? await u.can("data.write") : null;
-  canWrite = can !== false;
+  canWrite = false; // view-only for now; data is maintained by Claude
   const slow = setTimeout(() => { renderNotes.slow = true; renderNotes(); }, 10000);
   db.collection("projects").onSnapshot(snap => {
     projects = snap.docs.map(x => ({ id: x.id, ...x.data() }));
