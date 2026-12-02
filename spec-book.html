@@ -161,6 +161,29 @@ td.r, th.r { text-align: right; }
 tr.group td { background: var(--col); font-weight: 700; font-size: .84rem; border-left: 3px solid var(--dc, transparent); }
 .thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; background: var(--col); background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 6px); overflow: hidden; border: 1px solid var(--border); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sched { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; }
+.sched table { font-size: .8rem; table-layout: fixed; min-width: 820px; }
+.sched td { overflow-wrap: anywhere; }
+.sched .mmeta { display: none; }
+@media (max-width: 640px) { .sched table { min-width: 0; table-layout: auto; } .sched col { width: auto !important; } .sched .opt { display: none; } .sched .mmeta { display: block; color: var(--ink); } .sched .thumb { width: 48px; height: 48px; } .sched td { padding: 7px 6px; } }
+.sched td { padding: 7px 10px; vertical-align: middle; }
+.sched th { padding: 6px 10px; }
+.sched tr:last-child td { border-bottom: 0; }
+.sched tr.pgroup td { background: color-mix(in srgb, var(--pc) 9%, var(--surface)); font-weight: 700; font-size: .8rem; border-left: 3px solid var(--pc); padding: 6px 10px; }
+.sched tr.pgroup .meta { font-weight: 500; color: var(--muted); margin-left: 8px; }
+.sched .thumb { width: 56px; height: 56px; background-color: #fff; }
+.sched .thumb img { object-fit: contain; }
+.sched .thumb.zoom { cursor: zoom-in; }
+.sched .item b { display: block; font-weight: 600; }
+.sched .item .ln { font-size: .62rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dc); }
+.sched .item .muted { display: block; }
+.sched .nw { white-space: nowrap; }
+.pdot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--pc); margin-right: 6px; }
+.layout { margin-left: 4px; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(6,21,31,.82); display: grid; place-items: center; padding: 24px; cursor: zoom-out; }
+.lightbox figure { margin: 0; background: #fff; border-radius: 10px; padding: 14px; max-width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.lightbox img { max-width: 100%; max-height: 70vh; object-fit: contain; }
+.lightbox figcaption { color: #12293a; font-size: .84rem; }
 .cell { display: flex; gap: 10px; min-width: 210px; }
 .cell .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cell .t b { font-weight: 600; }
@@ -254,6 +277,7 @@ legend { font-weight: 700; font-size: .88rem; padding: 0 6px; }
     <span class="grow"></span>
     <input id="q" class="input search" type="search" placeholder="Search products, makers, areas" aria-label="Search finishes">
     <select id="catf" class="input" style="width:auto" aria-label="Filter by category"></select>
+    <div id="layout" class="chips layout"></div>
   </div>
   <div class="controls">
     <span class="lbl">Area</span>
@@ -290,7 +314,7 @@ const UNITS = ["SF","SY","LF","EA","SET","UNIT","GAL","LS"];
 const STATUS = [["draft","Draft","--st-draft"],["specified","Specified","--st-spec"],["submittal","Submittal","--st-sub"],["approved","Approved","--st-appr"],["ordered","Ordered","--st-ord"]];
 const VE_STATUS = [["proposed","Proposed"],["accepted","Accepted"],["rejected","Rejected"]];
 
-const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", compareTarget: null };
+const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", compareTarget: null, layout: "table", photoOnly: false };
 const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]];
 ZONES.forEach(z => z[1] = tc(z[1]));
 const zoneOf = f => f.zone || "unassigned";
@@ -375,6 +399,7 @@ function projLine(p) {
 function matches(f) {
   if (S.cat !== "all" && f.category !== S.cat) return false;
   if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
+  if (S.photoOnly && S.view === "book" && !imgSrc(f.imageId)) return false;
   if (!S.q) return true;
   const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.application, f.size, f.notes, CAT[f.category], f.ve?.name, f.ve?.manufacturer, f.ve?.product].join(" ").toLowerCase();
   return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
@@ -499,6 +524,7 @@ function renderBook(m) {
     const sum = items.reduce((s, f) => s + ext(f), 0);
     const sec = h("section", { class: "cat", style: `--dc: var(--c-${k})` },
       h("div", { class: "cat-head" }, h("span", { class: "lane" }), h("h2", { text: name }), sum ? h("span", { class: "sum", text: money(sum) }) : null, h("span", { class: "n", text: `${items.length}` })));
+    if (S.layout === "table") { sec.append(schedule(items, !p)); m.append(sec); continue; }
     if (p) sec.append(h("div", { class: "grid" }, items.map(card)));
     else for (const pp of sortedProjects()) {
       const mine = items.filter(f => f.projectId === pp.id); if (!mine.length) continue;
@@ -508,6 +534,61 @@ function renderBook(m) {
     }
     m.append(sec);
   }
+}
+function lightbox(f) {
+  const src = imgSrc(f.imageId); if (!src) return;
+  const box = h("div", { class: "lightbox", role: "dialog", "aria-label": "Product photo", onclick: () => box.remove() },
+    h("figure", null, h("img", { src, alt: f.name || "" }),
+      h("figcaption", null, h("b", { text: `${f.code || ""} ${tc(f.name || f.product || "")}`.trim() }), h("br"),
+        h("span", { text: [proj(f.projectId)?.name, f.manufacturer, f.product, f.color].filter(has).join(" · ") }),
+        has(f.photoNote) ? h("div", { style: "color:#b8862b;margin-top:4px", text: f.photoNote } ) : null)));
+  const esc = e => { if (e.key === "Escape") { box.remove(); document.removeEventListener("keydown", esc); } };
+  document.addEventListener("keydown", esc);
+  document.body.append(box);
+}
+function schedRow(f, showArea) {
+  const url = safeUrl(f.url), src = imgSrc(f.imageId);
+  const th = photoBox(f.imageId, "thumb" + (src ? " zoom" : ""));
+  if (src) { th.setAttribute("role", "button"); th.setAttribute("tabindex", "0"); th.setAttribute("aria-label", "Enlarge photo"); th.addEventListener("click", () => lightbox(f)); th.addEventListener("keydown", e => { if (e.key === "Enter") lightbox(f); }); }
+  const qty = has(f.qty) ? `${fint.format(num(f.qty))} ${f.unit || ""}`.trim() : "";
+  return h("tr", { style: `--pc: var(${pColor(f.projectId)})` },
+    h("td", null, th),
+    h("td", { class: "code nw", text: f.code || "" }),
+    h("td", { class: "item" },
+      has(f.line || f.application) ? h("span", { class: "ln", text: tc(f.line || f.application) }) : null,
+      h("b", { text: tc(f.name || f.product || "Unnamed finish") }),
+      has(f.manufacturer) || has(f.product) ? h("span", { class: "muted", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
+      has(f.flag) ? h("span", { class: "flag", text: f.flag }) : null,
+      src && has(f.photoNote) ? h("span", { class: "flag", text: f.photoNote }) : null,
+      h("span", { class: "mmeta", text: [f.color, f.size, qty].filter(has).join(" · ") })),
+    showArea ? h("td", { class: "opt", text: (ZONES.find(z => z[0] === zoneOf(f)) || [, ""])[1] }) : null,
+    h("td", { class: "opt", text: f.color || "" }),
+    h("td", { class: "opt", text: f.size || "" }),
+    h("td", { class: "r num nw opt", text: qty }),
+    h("td", { class: "nw" }, url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product ↗" }) : h("span", { class: "muted", text: "-" })));
+}
+function schedule(items, byProject) {
+  const showArea = S.zone === "all";
+  const cols = ["", "Code", "Item", ...(showArea ? ["Area"] : []), "Color / finish", "Size", "Qty", "Link"];
+  const tb = h("tbody");
+  if (!byProject) items.forEach(f => tb.append(schedRow(f, showArea)));
+  else for (const pp of sortedProjects()) {
+    const mine = items.filter(f => f.projectId === pp.id); if (!mine.length) continue;
+    tb.append(h("tr", { class: "pgroup", style: `--pc: var(${pColor(pp.id)})` }, h("td", { colspan: "8" },
+      h("span", { class: "pdot" }), pp.name || "Untitled",
+      h("span", { class: "meta", text: [pp.role === "comp" ? "Comp" : "Active", pp.year, has(pp.units) ? fint.format(num(pp.units)) + " units" : null, `${mine.length} items`].filter(has).join(" · ") }))));
+    mine.forEach(f => tb.append(schedRow(f, showArea)));
+  }
+  const OPT = new Set(["Area", "Color / finish", "Size", "Qty"]);
+  const W = { "": "78px", Code: "66px", Item: "", Area: "130px", "Color / finish": "190px", Size: "110px", Qty: "80px", Link: "86px" };
+  return h("div", { class: "sched" }, h("table", null, h("colgroup", null, cols.map(c => h("col", { class: OPT.has(c) ? "opt" : null, style: W[c] ? `width:${W[c]}` : null }))), h("thead", null, h("tr", null, cols.map(c => h("th", { class: [c === "Qty" ? "r" : "", OPT.has(c) ? "opt" : ""].join(" ").trim() || null, text: c })))), tb));
+}
+function renderLayout() {
+  const box = $("layout"); box.replaceChildren();
+  box.hidden = S.view !== "book";
+  const btn = (k, label) => h("button", { class: "chip-btn", "aria-pressed": String(S.layout === k), onclick: () => { S.layout = k; store("layout", k); renderAll(); } }, h("b", { text: label }));
+  box.append(btn("table", "Schedule"), btn("cards", "Cards"),
+    h("button", { class: "chip-btn", "aria-pressed": String(S.photoOnly), title: "Show only items with a photo", onclick: () => { S.photoOnly = !S.photoOnly; store("photoOnly", S.photoOnly ? "1" : ""); renderAll(); } }, h("b", { text: "With photo" })));
 }
 function card(f) {
   const url = safeUrl(f.url);
@@ -686,7 +767,7 @@ function renderVE(m) {
 
 function renderAll() {
   if (S.projectId !== "all" && !projFinishes(S.projectId).length) S.projectId = "all";
-  renderTabs(); renderHeader(); renderProjects(); renderZones(); renderNotes(); renderMain();
+  renderTabs(); renderHeader(); renderProjects(); renderLayout(); renderZones(); renderNotes(); renderMain();
   $("btn-add").hidden = !canWrite || S.view === "compare" || !proj(S.projectId);
   $("btn-project").hidden = !canWrite;
   $("btn-export").hidden = !downloads || !finishes.length;
@@ -985,6 +1066,8 @@ renderCatFilter();
 S.view = ["book", "compare"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "book";
 S.projectId = recall("project");
 S.diffOnly = recall("diffOnly") === "1";
+S.layout = recall("layout") === "cards" ? "cards" : "table";
+S.photoOnly = recall("photoOnly") === "1";
 renderAll();
 
 (async function boot() {
