@@ -123,6 +123,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .68rem; padding: 4px 8px; }
 .photo .nophoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: .74rem; }
 .tag { position: absolute; left: 8px; top: 8px; background: var(--navy); color: var(--hdr-ink); font-size: .68rem; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; }
+.ptag { position: absolute; right: 8px; top: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); font-size: .66rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; }
 .ex { position: absolute; right: 8px; top: 8px; background: var(--warn); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; }
 .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card-body .app { font-size: .63rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dc); }
@@ -256,11 +257,23 @@ legend { font-weight: 700; font-size: .88rem; padding: 0 6px; }
 
 <script>
 "use strict";
+const SMALL = new Set(["a","an","and","or","of","the","to","in","on","at","by","for","per","with","vs","w/","from","as"]);
+function tc(str) {
+  return String(str ?? "").split(/(\s+|\/|-)/).map((w, i, arr) => {
+    if (!w.trim() || w === "/" || w === "-") return w;
+    if (/[A-Z].*[A-Z]|\d/.test(w) || /^[A-Z]/.test(w) && w.length <= 4 && w === w.toUpperCase()) return w; // codes, acronyms, models
+    const lead = w.match(/^[("'\[]*/)[0], core = w.slice(lead.length);
+    const prev = arr.slice(0, i).filter(x => x.trim() && x !== "/" && x !== "-").length;
+    if (prev > 0 && SMALL.has(core.toLowerCase().replace(/[,.;:)]+$/, ""))) return lead + core.toLowerCase();
+    return lead + core.charAt(0).toUpperCase() + core.slice(1);
+  }).join("");
+}
 const CATS = [
   ["FL","Flooring"],["TL","Tile"],["CB","Cabinets"],["CT","Countertops"],["PT","Paint"],["PL","Plumbing fixtures"],
   ["AP","Appliances"],["LT","Lighting"],["HW","Door hardware"],["DR","Doors & trim"],["BA","Bath accessories"],
   ["WT","Window treatments"],["AM","Amenity FF&E"],["OT","Other"]
 ];
+CATS.forEach(c => c[1] = tc(c[1]));
 const CAT = Object.fromEntries(CATS);
 const CAT_ORDER = Object.fromEntries(CATS.map((c, i) => [c[0], i]));
 const UNITS = ["SF","SY","LF","EA","SET","UNIT","GAL","LS"];
@@ -269,6 +282,7 @@ const VE_STATUS = [["proposed","Proposed"],["accepted","Accepted"],["rejected","
 
 const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", compareTarget: null };
 const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]];
+ZONES.forEach(z => z[1] = tc(z[1]));
 const zoneOf = f => f.zone || "unassigned";
 let db = null, assets = null, downloads = null, canWrite = false;
 let lineMap = null, rawFinishes = [];
@@ -320,6 +334,7 @@ const TRADES = [
   ["doors", "Doors, hardware & Div 10", true],
   ["blinds", "Window treatments", true],
 ];
+TRADES.forEach(t => t[1] = tc(t[1]));
 const tradeAmt = (p, k) => num(p?.trades?.[k]);
 const hasTrade = (p, k) => has(p?.trades?.[k]);
 function tradeTotals(p) {
@@ -377,8 +392,8 @@ function renderHeader() {
     return;
   }
   if (!p) {
-    $("tb-title").textContent = "Finish Spec Book";
-    $("tb-sub").textContent = loadedF ? "" : "Loading projects...";
+    $("tb-title").textContent = S.projectId === "all" ? "All Projects" : "Finish Spec Book";
+    $("tb-sub").textContent = !loadedF ? "Loading projects..." : sortedProjects().filter(x => projFinishes(x.id).length).map(x => x.name).join(" and ");
     tile("Projects", String(projects.length)); tile("Products", String(finishes.length));
     return;
   }
@@ -417,6 +432,8 @@ function renderProjects() {
     }
     return;
   }
+  box.append(h("button", { class: "chip-btn", style: "--dc: var(--accent)", "aria-pressed": String(S.projectId === "all"), onclick: () => { S.projectId = "all"; store("project", "all"); renderAll(); } },
+    h("span", { class: "dot" }), h("b", { text: "All" })));
   for (const p of sortedProjects().filter(p => projFinishes(p.id).length)) {
     box.append(h("button", { class: "chip-btn", style: `--dc: var(${p.role === "comp" ? "--na" : "--accent"})`, "aria-pressed": String(p.id === S.projectId), onclick: () => { S.projectId = p.id; store("project", p.id); renderAll(); } },
       h("span", { class: "dot" }), h("b", { text: p.name || "Untitled" }),
@@ -448,12 +465,13 @@ function renderMain() {
   return renderBook(m);
 }
 
+const scoped = () => S.projectId === "all" ? finishes : projFinishes(S.projectId);
 function renderBook(m) {
   const p = proj(S.projectId);
-  const list = projFinishes(S.projectId).filter(matches);
+  const list = scoped().filter(matches);
   if (!list.length) {
     m.append(h("div", { class: "empty" },
-      h("p", { text: S.q || S.cat !== "all" ? "No finishes match this search." : `No finishes in ${p?.name || "this project"} yet.` }),
+      h("p", { text: S.q || S.cat !== "all" ? "No finishes match this search." : `No finishes in ${p?.name || "these projects"} yet.` }),
       canWrite && !S.q ? h("button", { class: "btn primary", text: "Add finish", onclick: () => openFinish(null) }) : null));
     return;
   }
@@ -461,7 +479,7 @@ function renderBook(m) {
   for (const f of list) (byCat[f.category] ||= []).push(f);
   for (const [k, name] of CATS) {
     const items = byCat[k]; if (!items) continue;
-    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(a.code, b.code));
+    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(proj(a.projectId)?.name, proj(b.projectId)?.name) || natCmp(a.code, b.code));
     const sum = items.reduce((s, f) => s + ext(f), 0);
     const grid = h("div", { class: "grid" }, items.map(card));
     m.append(h("section", { class: "cat", style: `--dc: var(--c-${k})` },
@@ -473,6 +491,7 @@ function card(f) {
   const ph = photoBox(f.imageId, "photo");
   if (!imgSrc(f.imageId)) ph.append(h("span", { class: "nophoto", text: "No photo" }));
   ph.append(h("span", { class: "tag", text: f.code || "-" }));
+  ph.append(h("span", { class: "ptag", text: proj(f.projectId)?.name || "" }));
   if (f.example) ph.append(h("span", { class: "ex", text: "Example" }));
   if (imgSrc(f.imageId) && has(f.photoNote)) ph.append(h("span", { class: "pnote", text: f.photoNote }));
   const kv = h("dl", { class: "kv" });
@@ -482,8 +501,8 @@ function card(f) {
   const unitTxt = `${money(num(f.unitCost), true)} / ${f.unit || "EA"}`;
   const qtyTxt = has(f.qty) ? ` × ${fint.format(num(f.qty))}` : "";
   const body = h("div", { class: "card-body" },
-    has(f.line || f.application) ? h("span", { class: "app", text: f.line || f.application }) : null,
-    h("h3", { text: f.name || f.product || "Unnamed finish" }),
+    has(f.line || f.application) ? h("span", { class: "app", text: tc(f.line || f.application) }) : null,
+    h("h3", { text: tc(f.name || f.product || "Unnamed finish") }),
     has(f.manufacturer) || has(f.product) ? h("p", { class: "maker", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
     kv,
     has(f.unitCost) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: unitTxt + qtyTxt }), h("span", { class: "ext num", text: has(f.qty) ? money(ext(f)) : "" }))
@@ -504,7 +523,7 @@ function card(f) {
 const rowKey = f => zoneOf(f) + "|" + (f.category || "OT") + "|" + String(f.application || f.name || "").trim().toLowerCase();
 function renderTradeTable(m, cols) {
   if (!cols.some(p => TRADES.some(([k]) => hasTrade(p, k)))) return;
-  const head = h("tr", null, h("th", { text: "Trade budget (whole project, units + clubhouse)" }), cols.map(p => h("th", { class: "colhead r" }, h("b", { text: p.name }),
+  const head = h("tr", null, h("th", { text: "Trade Budget (Whole Project, Units + Clubhouse)" }), cols.map(p => h("th", { class: "colhead r" }, h("b", { text: p.name }),
     h("span", { text: num(p.units) ? `${fint.format(num(p.units))} units` : "Units not set" }))));
   const tb = h("tbody");
   const row = (label, vals, cls, scopeNotes) => {
@@ -523,7 +542,7 @@ function renderTradeTable(m, cols) {
     if (!cols.some(p => hasTrade(p, k))) continue;
     row(label, cols.map(p => tradeAmt(p, k)), null, cols.map(p => p.tradeNotes?.[k] || ""));
   }
-  row("Interior finish trades", cols.map(p => tradeTotals(p).finish), "group");
+  row("Interior Finish Trades", cols.map(p => tradeTotals(p).finish), "group");
   m.append(h("div", { class: "scroll", style: "margin-bottom:18px" }, h("table", null, h("thead", null, head), tb)));
 }
 
@@ -533,6 +552,7 @@ const BASIS = {
   design: ["Design drawings", "--warn"],
   contract: ["Contract", "--na"]
 };
+Object.values(BASIS).forEach(b => b[0] = tc(b[0]));
 function basisBadge(f) {
   const b = BASIS[f.basis]; if (!b && !has(f.flag)) return null;
   return h("div", { class: "srcbox" },
@@ -555,6 +575,7 @@ function matchState(cells) {
 }
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--st-spec"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 
+Object.values(MATCH).forEach(b => b[0] = tc(b[0]));
 function renderCompare(m) {
   const all = sortedProjects().reverse();
   const cols = all.filter(p => projFinishes(p.id).length);
@@ -569,10 +590,10 @@ function renderCompare(m) {
   list.forEach(r => r.state = matchState(r.cells));
   const counts = { same: 0, maker: 0, diff: 0, unknown: 0, only: 0 }; list.forEach(r => counts[r.state]++);
   const bar = h("div", { class: "controls" },
-    h("label", { class: "checktoggle" }, h("input", { type: "checkbox", id: "diffonly", checked: S.diffOnly || null, onchange: e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); } }), "Differences only"),
+    h("label", { class: "checktoggle" }, h("input", { type: "checkbox", id: "diffonly", checked: S.diffOnly || null, onchange: e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); } }), "Differences Only"),
     h("span", { class: "grow" }),
     ...Object.entries(MATCH).map(([k, [label, c]]) => h("span", { class: "src", style: `--sc: var(${c})`, text: `${label} ${counts[k]}` })));
-  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 6px", text: "Products side by side" }), bar);
+  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 6px", text: "Products Side by Side" }), bar);
   if (S.diffOnly) list = list.filter(r => r.state !== "same");
   if (!list.length) { m.append(h("div", { class: "empty", text: S.diffOnly ? "Every line item here uses the same product on both projects." : "No products match this search." })); return; }
   const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` });
@@ -581,7 +602,7 @@ function renderCompare(m) {
   for (const r of list) {
     if (S.zone === "all" && r.zone !== lastZone) { grid.append(h("div", { class: "vs-zone", text: (ZONES.find(z => z[0] === r.zone) || [, r.zone])[1] })); lastZone = r.zone; }
     const [ml, mc] = MATCH[r.state];
-    const row = h("div", { class: "vs-row" }, h("div", { class: "vs-label" }, h("b", { text: r.label }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })));
+    const row = h("div", { class: "vs-row" }, h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })));
     for (const p of cols) {
       const fs = r.cells[p.id] || [];
       const cell = h("div", { class: "vs-cell", "data-p": p.name });
@@ -591,7 +612,7 @@ function renderCompare(m) {
         cell.append(h("div", { class: "vs-item" },
           h("div", { class: "vs-photo" }, src ? h("img", { src, alt: "", loading: "lazy" }) : h("span", { text: "No photo" }), src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null),
           h("div", { class: "vs-text" },
-            h("b", { text: f.name || f.product || "Unnamed" }),
+            h("b", { text: tc(f.name || f.product || "Unnamed") }),
             h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
             has(f.color) ? h("span", { text: f.color }) : null,
             basisBadge(f),
@@ -603,7 +624,7 @@ function renderCompare(m) {
   }
   m.append(grid);
   const tradeCols = all.filter(p => TRADES.some(([k]) => hasTrade(p, k)));
-  if (tradeCols.length) { m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:24px 0 10px", text: "Contract trade budgets (whole project)" })); renderTradeTable(m, tradeCols); }
+  if (tradeCols.length) { m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:24px 0 10px", text: "Contract Trade Budgets (Whole Project)" })); renderTradeTable(m, tradeCols); }
 }
 
 function renderVE(m) {
@@ -641,7 +662,7 @@ function renderVE(m) {
 }
 
 function renderAll() {
-  if (!projFinishes(S.projectId).length) { const withData = sortedProjects().filter(p => projFinishes(p.id).length); S.projectId = (withData.find(p => p.id === "madison-midtown") || withData[0] || sortedProjects()[0])?.id || null; }
+  if (S.projectId !== "all" && !projFinishes(S.projectId).length) S.projectId = "all";
   renderTabs(); renderHeader(); renderProjects(); renderZones(); renderNotes(); renderMain();
   $("btn-add").hidden = !canWrite || S.view === "compare" || !proj(S.projectId);
   $("btn-project").hidden = !canWrite;
@@ -925,7 +946,7 @@ $("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(
 $("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
 function renderZones() {
   const box = $("zones"); box.replaceChildren();
-  const pool = S.view === "compare" ? finishes : projFinishes(S.projectId);
+  const pool = S.view === "compare" ? finishes : scoped();
   for (const [k, label] of ZONES) {
     const n = k === "all" ? pool.length : pool.filter(f => zoneOf(f) === k).length;
     if (!n && k !== "all" && k !== S.zone) continue;
