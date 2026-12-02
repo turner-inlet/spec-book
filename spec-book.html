@@ -78,7 +78,6 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .flag::before { content: "\26A0  "; }
 .link { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
 .link:hover { text-decoration: underline; }
-.link.small { font-size: .72rem; font-weight: 500; }
 
 /* The table */
 .vs { display: flex; flex-direction: column; gap: 8px; }
@@ -87,31 +86,47 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .vs-head b { font-size: .92rem; }
 .vs-head .stdh { color: var(--accent-ink); }
 .vs-zone { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-top: 10px; }
-.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 12px; row-gap: 0; }
+/* Cards share the row's tracks (subgrid): title, maker, product, color, warning, footer, spacer.
+   Each slot lines up across projects no matter how the text above it wraps. */
+.vs-row > .vs-label, .vs-row > .vs-std, .vs-row > .vs-cell { grid-row: 1 / -1; }
+.vs-cell { display: grid; grid-template-rows: subgrid; min-width: 0; }
 .vs-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 2px; }
 .vs-label b { font-size: .9rem; }
 .vs-label .cat { font-size: .64rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
 .vs-std { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 3px solid var(--accent); border-radius: 8px; padding: 12px; font-size: .84rem; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .vs-std p { margin: 0; line-height: 1.4; }
+.vs-std.withph { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
+.std-ph { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.std-ph figcaption { font-size: .64rem; color: var(--muted); line-height: 1.3; }
+.std-ph .vs-photo { grid-row: auto; }
+.std-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .vs-std.none { background: transparent; border-style: dashed; color: var(--faint); }
 .vs-std .st { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
 .vs-std .st.ok { color: var(--save); }
-.vs-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.vs-none { font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
-.vs-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
-.vs-photo { position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
+.vs-none { grid-row: 1 / span 7; align-self: start; font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
+.vs-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: subgrid; column-gap: 12px; row-gap: 0; align-items: start; font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
+.vs-photo { grid-column: 1; grid-row: 1 / span 5; position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
 .vs-photo img { width: 100%; height: 100%; object-fit: contain; }
 .vs-photo.zoom { cursor: zoom-in; }
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .62rem; padding: 3px 6px; }
-.vs-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .8rem; line-height: 1.4; overflow-wrap: anywhere; }
-.vs-text b { font-size: .86rem; line-height: 1.3; }
-.vs-text .srcbox { margin-top: 2px; }
-.srcbox { display: flex; flex-direction: column; gap: 4px; }
+.vs-item > :not(.vs-photo) { grid-column: 2; min-width: 0; }
+.vs-item .ttl { font-size: .86rem; line-height: 1.3; font-weight: 600; padding-bottom: 8px; }
+.kvr { margin: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
+.kvr dt { color: var(--faint); }
+.kvr dd { margin: 0; color: var(--ink); }
+.kvr dd.ns { color: var(--faint); font-style: italic; }
+.vs-item .flag { margin: 0; padding-top: 5px; font-size: .74rem; font-weight: 500; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.foot .link { font-size: .76rem; }
 @media (max-width: 760px) {
   .vs-head { display: none; }
-  .vs-row { grid-template-columns: 1fr; }
-  .vs-item { grid-template-columns: 80px minmax(0, 1fr); }
+  .vs-row { grid-template-columns: 1fr; grid-template-rows: none !important; row-gap: 12px; }
+  .vs-row > .vs-label, .vs-row > .vs-std, .vs-row > .vs-cell, .vs-item, .vs-none { grid-row: auto !important; }
+  .vs-cell { display: flex; flex-direction: column; gap: 8px; }
+  .vs-item { grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: none; }
   .vs-photo { width: 80px; height: 80px; }
+  .vs-std.withph::before { grid-column: 1 / -1; }
   .vs-cell::before, .vs-std::before { content: attr(data-p); font-size: .7rem; font-weight: 700; color: var(--muted); }
 }
 
@@ -260,7 +275,7 @@ function buildRows(filter) {
   return list;
 }
 const stdStatus = sd => sd ? (sd.status === "approved" ? "Approved" : "Draft") : "";
-const productText = f => [f.manufacturer, tc(f.name || f.product || ""), f.product !== f.name ? f.product : null, f.color].filter(has).join(" · ");
+const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
 
 /* ---------- render ---------- */
 function renderZones() {
@@ -277,32 +292,43 @@ function renderNotes() {
   if (offline) box.append(h("div", { class: "note", text: "This page keeps its data on claude.ai. Open it there to see the spec book." }));
   else if (!loaded && renderNotes.slow) box.append(h("div", { class: "note", text: "The spec book data can't be reached yet. It will appear as soon as the connection returns." }));
 }
-function basisBadge(f) {
-  const b = BASIS[f.basis]; if (!b && !has(f.flag)) return null;
-  return h("div", { class: "srcbox" },
-    b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0] }) : null,
-    has(f.flag) ? h("span", { class: "flag", text: f.flag }) : null);
+/* Representative photo for the standard: an explicit pick (std.photo = finish id) wins,
+   else the best photo in the row (no caveat note, installed before drawings). */
+function stdPhoto(r) {
+  const fs = Object.values(r.cells).flat().filter(f => imgSrc(f.imageId));
+  if (r.std?.photo) { const f = finishes.find(x => x.id === r.std.photo); if (f && imgSrc(f.imageId)) return f; }
+  const score = f => (has(f.photoNote) ? 0 : 2) + (f.basis === "installed" ? 1 : 0);
+  return fs.sort((a, b) => score(b) - score(a))[0] || null;
 }
 function stdCell(r) {
   if (!r.std) return h("div", { class: "vs-std none", "data-p": "Inlet Standard" }, h("p", { text: "No standard yet" }));
-  const ok = r.std.status === "approved";
-  return h("div", { class: "vs-std", "data-p": "Inlet Standard" }, h("p", { text: r.std.text }), h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) }));
+  const ok = r.std.status === "approved", f = stdPhoto(r);
+  return h("div", { class: "vs-std" + (f ? " withph" : ""), "data-p": "Inlet Standard" },
+    f ? h("figure", { class: "std-ph" },
+      h("div", { class: "vs-photo zoom", role: "button", tabindex: "0", "aria-label": "Enlarge photo", onclick: () => lightbox(f), onkeydown: e => { if (e.key === "Enter") lightbox(f); } },
+        h("img", { src: imgSrc(f.imageId), alt: "", loading: "lazy" })),
+      h("figcaption", { text: "Example: " + (projName(f.projectId) || "") })) : null,
+    h("div", { class: "std-tx" }, h("p", { text: r.std.text }), h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
 }
-function productCard(f) {
+const SLOTS = 8; // title, maker, model, color, size, warning, footer, spacer
+function productCard(f, i) {
   const url = safeUrl(f.url), src = imgSrc(f.imageId), psrc = safeUrl(f.imageSource);
   const open = src ? () => lightbox(f) : null;
   const photo = h("div", { class: "vs-photo" + (src ? " zoom" : ""), role: src ? "button" : null, tabindex: src ? "0" : null, "aria-label": src ? "Enlarge photo" : null,
       onclick: open, onkeydown: src ? e => { if (e.key === "Enter") open(); } : null },
     src ? h("img", { src, alt: "", loading: "lazy" }) : h("span", { text: "No photo" }),
     src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null);
-  return h("div", { class: "vs-item" }, photo,
-    h("div", { class: "vs-text" },
-      h("b", { text: tc(f.name || f.product || "Unnamed") }),
-      h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
-      has(f.color) ? h("span", { text: f.color }) : null,
-      basisBadge(f),
-      url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
-      src && psrc && psrc !== url ? h("a", { class: "link small", href: psrc, target: "_blank", rel: "noopener", text: `Photo from ${hostOf(psrc)} ↗` }) : null));
+  const b = BASIS[f.basis];
+  const kv = (k, v) => h("dl", { class: "kvr" }, h("dt", { text: k }), has(v) ? h("dd", { text: v }) : h("dd", { class: "ns", text: "Not stated" }));
+  const links = [
+    b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0] }) : null,
+    url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
+    src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
+  return h("div", { class: "vs-item", style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
+    h("b", { class: "ttl", text: tc(f.name || f.product || "Unnamed") }),
+    kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size),
+    has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
+    links.length ? h("div", { class: "foot" }, links) : h("div"));
 }
 function renderBar(all) {
   const counts = { same: 0, maker: 0, diff: 0, unknown: 0, only: 0 }; all.forEach(r => counts[r.state]++);
@@ -326,7 +352,8 @@ function renderMain() {
     for (const r of list) {
       if (S.zone === "all" && r.zone !== lastZone) { grid.append(h("div", { class: "vs-zone", text: zoneName(r.zone) })); lastZone = r.zone; }
       const [ml, mc] = MATCH[r.state];
-      grid.append(h("div", { class: "vs-row" },
+      const n = Math.max(1, ...cols.map(p => (r.cells[p.id] || []).length));
+      grid.append(h("div", { class: "vs-row", style: `grid-template-rows: ${Array(n).fill("auto ".repeat(SLOTS - 1) + "10px").join(" ")} minmax(0, 1fr)` },
         h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "cat", text: CAT[r.cat] || "" }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })),
         stdCell(r),
         cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map(productCard) : h("div", { class: "vs-none", text: "Not documented" })); })));
