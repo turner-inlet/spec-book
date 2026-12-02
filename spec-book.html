@@ -18,6 +18,7 @@
   --shadow: 0 1px 2px rgba(10,37,56,.10), 0 3px 10px rgba(10,37,56,.06);
   --c-FL: #b06a2c; --c-TL: #2f8091; --c-CB: #5a8a3f; --c-CT: #4a63a0; --c-PT: #8a6d9c; --c-PL: #3f7cc0; --c-AP: #b58a2a;
   --c-LT: #c0533f; --c-HW: #748088; --c-DR: #6b5a45; --c-BA: #2f8091; --c-WT: #8a6d9c; --c-AM: #b06a2c; --c-OT: #7d868c;
+  --p1: #1c7fa0; --p2: #b06a2c; --p3: #5a8a3f; --p4: #8a6d9c; --p5: #c0533f;
   --font: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -29,6 +30,7 @@
   --hatch: #1b3a4c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 3px 12px rgba(0,0,0,.3);
   --c-FL: #cf8a45; --c-TL: #4fbdd4; --c-CB: #7fb45f; --c-CT: #7d92cf; --c-PT: #b394c4; --c-PL: #6fa8dd; --c-AP: #d3aa47;
   --c-LT: #d6715a; --c-HW: #9aa6ac; --c-DR: #b39a7a; --c-BA: #4fbdd4; --c-WT: #b394c4; --c-AM: #cf8a45; --c-OT: #8e9aa1;
+  --p1: #5cc3e0; --p2: #cf8a45; --p3: #7fb45f; --p4: #b394c4; --p5: #d6715a;
   color-scheme: dark;
 } }
 :root[data-theme="dark"] {
@@ -40,6 +42,7 @@
   --hatch: #1b3a4c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 3px 12px rgba(0,0,0,.3);
   --c-FL: #cf8a45; --c-TL: #4fbdd4; --c-CB: #7fb45f; --c-CT: #7d92cf; --c-PT: #b394c4; --c-PL: #6fa8dd; --c-AP: #d3aa47;
   --c-LT: #d6715a; --c-HW: #9aa6ac; --c-DR: #b39a7a; --c-BA: #4fbdd4; --c-WT: #b394c4; --c-AM: #cf8a45; --c-OT: #8e9aa1;
+  --p1: #5cc3e0; --p2: #cf8a45; --p3: #7fb45f; --p4: #b394c4; --p5: #d6715a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -115,7 +118,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 9px; align-items: stretch; }
 .card .foot { margin-top: auto; }
 .vs-cell > .vs-item:only-child { flex: 1; }
-.card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--dc, var(--muted)); border-radius: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--dc, var(--muted)); border-top: 3px solid var(--pc, var(--border)); border-radius: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .card.click { cursor: pointer; }
 .card.click:hover { border-color: var(--dc); }
 .photo { position: relative; aspect-ratio: 4 / 3; max-width: 100%; background: var(--col); background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--hatch) 9px 10px); overflow: hidden; }
@@ -123,7 +126,14 @@ textarea.input { resize: vertical; min-height: 64px; }
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .68rem; padding: 4px 8px; }
 .photo .nophoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: .74rem; }
 .tag { position: absolute; left: 8px; top: 8px; background: var(--navy); color: var(--hdr-ink); font-size: .68rem; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; }
-.ptag { position: absolute; right: 8px; top: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); font-size: .66rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; }
+.projline { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--ink); min-width: 0; }
+.projline .dot, .psub .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--pc, var(--muted)); flex: 0 0 auto; }
+.projline .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.projline .role { margin-left: auto; }
+.psub { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--ink); padding: 8px 4px 6px; border-top: 1px dashed var(--border); margin-top: 6px; }
+.psub:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.psub .meta { color: var(--muted); font-weight: 500; }
+.psub .n { margin-left: auto; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; }
 .ex { position: absolute; right: 8px; top: 8px; background: var(--warn); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; }
 .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card-body .app { font-size: .63rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dc); }
@@ -356,6 +366,12 @@ function totals(pid) {
 function sortedProjects() {
   return [...projects].sort((a, b) => (a.role === b.role ? 0 : a.role === "active" ? -1 : 1) || num(b.year) - num(a.year) || natCmp(a.name, b.name));
 }
+const pColor = id => { const i = sortedProjects().findIndex(p => p.id === id); return i < 0 ? "--muted" : `--p${(i % 5) + 1}`; };
+function projLine(p) {
+  if (!p) return null;
+  return h("div", { class: "projline", style: `--pc: var(${pColor(p.id)})` }, h("span", { class: "dot" }), h("span", { class: "nm", text: p.name || "Untitled" }),
+    h("span", { class: "role" + (p.role === "comp" ? "" : " active"), text: p.role === "comp" ? "Comp" : "Active" }));
+}
 function matches(f) {
   if (S.cat !== "all" && f.category !== S.cat) return false;
   if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
@@ -435,7 +451,7 @@ function renderProjects() {
   box.append(h("button", { class: "chip-btn", style: "--dc: var(--accent)", "aria-pressed": String(S.projectId === "all"), onclick: () => { S.projectId = "all"; store("project", "all"); renderAll(); } },
     h("span", { class: "dot" }), h("b", { text: "All" })));
   for (const p of sortedProjects().filter(p => projFinishes(p.id).length)) {
-    box.append(h("button", { class: "chip-btn", style: `--dc: var(${p.role === "comp" ? "--na" : "--accent"})`, "aria-pressed": String(p.id === S.projectId), onclick: () => { S.projectId = p.id; store("project", p.id); renderAll(); } },
+    box.append(h("button", { class: "chip-btn", style: `--dc: var(${pColor(p.id)})`, "aria-pressed": String(p.id === S.projectId), onclick: () => { S.projectId = p.id; store("project", p.id); renderAll(); } },
       h("span", { class: "dot" }), h("b", { text: p.name || "Untitled" }),
       h("span", { class: "role" + (p.role === "comp" ? "" : " active"), text: p.role === "comp" ? "Comp" : "Active" })));
   }
@@ -479,11 +495,18 @@ function renderBook(m) {
   for (const f of list) (byCat[f.category] ||= []).push(f);
   for (const [k, name] of CATS) {
     const items = byCat[k]; if (!items) continue;
-    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(proj(a.projectId)?.name, proj(b.projectId)?.name) || natCmp(a.code, b.code));
+    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(a.code, b.code));
     const sum = items.reduce((s, f) => s + ext(f), 0);
-    const grid = h("div", { class: "grid" }, items.map(card));
-    m.append(h("section", { class: "cat", style: `--dc: var(--c-${k})` },
-      h("div", { class: "cat-head" }, h("span", { class: "lane" }), h("h2", { text: name }), sum ? h("span", { class: "sum", text: money(sum) }) : null, h("span", { class: "n", text: `${items.length}` })), grid));
+    const sec = h("section", { class: "cat", style: `--dc: var(--c-${k})` },
+      h("div", { class: "cat-head" }, h("span", { class: "lane" }), h("h2", { text: name }), sum ? h("span", { class: "sum", text: money(sum) }) : null, h("span", { class: "n", text: `${items.length}` })));
+    if (p) sec.append(h("div", { class: "grid" }, items.map(card)));
+    else for (const pp of sortedProjects()) {
+      const mine = items.filter(f => f.projectId === pp.id); if (!mine.length) continue;
+      sec.append(h("div", { class: "psub", style: `--pc: var(${pColor(pp.id)})` }, h("span", { class: "dot" }), h("span", { text: pp.name || "Untitled" }),
+        h("span", { class: "meta", text: [pp.role === "comp" ? "Comp" : "Active", pp.year, has(pp.units) ? fint.format(num(pp.units)) + " units" : null].filter(has).join(" · ") }),
+        h("span", { class: "n", text: String(mine.length) })), h("div", { class: "grid" }, mine.map(card)));
+    }
+    m.append(sec);
   }
 }
 function card(f) {
@@ -491,7 +514,6 @@ function card(f) {
   const ph = photoBox(f.imageId, "photo");
   if (!imgSrc(f.imageId)) ph.append(h("span", { class: "nophoto", text: "No photo" }));
   ph.append(h("span", { class: "tag", text: f.code || "-" }));
-  ph.append(h("span", { class: "ptag", text: proj(f.projectId)?.name || "" }));
   if (f.example) ph.append(h("span", { class: "ex", text: "Example" }));
   if (imgSrc(f.imageId) && has(f.photoNote)) ph.append(h("span", { class: "pnote", text: f.photoNote }));
   const kv = h("dl", { class: "kv" });
@@ -501,6 +523,7 @@ function card(f) {
   const unitTxt = `${money(num(f.unitCost), true)} / ${f.unit || "EA"}`;
   const qtyTxt = has(f.qty) ? ` × ${fint.format(num(f.qty))}` : "";
   const body = h("div", { class: "card-body" },
+    projLine(proj(f.projectId)),
     has(f.line || f.application) ? h("span", { class: "app", text: tc(f.line || f.application) }) : null,
     h("h3", { text: tc(f.name || f.product || "Unnamed finish") }),
     has(f.manufacturer) || has(f.product) ? h("p", { class: "maker", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
@@ -510,7 +533,7 @@ function card(f) {
     h("div", { class: "foot" }, h("span"),
       url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗", onclick: e => e.stopPropagation() }) : h("span", { class: "muted", text: "No link" })),
     basisBadge(f));
-  const c = h("article", { class: "card" + (canWrite ? " click" : ""), style: `--dc: var(--c-${CAT[f.category] ? f.category : "OT"})`, tabindex: canWrite ? "0" : null }, ph, body);
+  const c = h("article", { class: "card" + (canWrite ? " click" : ""), style: `--dc: var(--c-${CAT[f.category] ? f.category : "OT"}); --pc: var(${pColor(f.projectId)})`, tabindex: canWrite ? "0" : null }, ph, body);
   if (hasVE(f)) {
     const s = savings(f), st = VE_STATUS.find(x => x[0] === (f.ve.status || "proposed"))[1];
     c.append(h("div", { class: "ve-strip" }, h("span", { text: `VE ${st.toLowerCase()}: ${[f.ve.manufacturer, f.ve.name || f.ve.product].filter(has).join(" ")}` }),
