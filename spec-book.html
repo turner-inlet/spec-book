@@ -112,7 +112,9 @@ textarea.input { resize: vertical; min-height: 64px; }
 .cat-head .lane { width: 10px; height: 10px; border-radius: 50%; background: var(--dc); flex: 0 0 auto; }
 .cat-head h2 { font-size: .92rem; font-weight: 600; flex: 1; }
 .cat-head .n, .cat-head .sum { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 9px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 9px; align-items: stretch; }
+.card .foot { margin-top: auto; }
+.vs-cell > .vs-item:only-child { flex: 1; }
 .card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--dc, var(--muted)); border-radius: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .card.click { cursor: pointer; }
 .card.click:hover { border-color: var(--dc); }
