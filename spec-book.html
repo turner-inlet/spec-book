@@ -244,6 +244,12 @@ function applyLines() {
 const sortedProjects = () => [...projects].sort((a, b) => (a.role === b.role ? 0 : a.role === "active" ? -1 : 1) || num(b.year) - num(a.year) || natCmp(a.name, b.name));
 const columns = () => sortedProjects().reverse().filter(p => finishes.some(f => f.projectId === p.id));
 const projName = id => projects.find(p => p.id === id)?.name;
+function unitRank(f) {
+  const t = [f.name, f.application, f.size].join(" ");
+  if (/\bstudio\b/i.test(t)) return 0;
+  const m = t.match(/\b([1-4])\s*-?\s*(?:br|bd|bed(?:room)?s?)\b/i) || t.match(/\b(one|two|three|four)[\s-]bed/i);
+  return m ? ({ one: 1, two: 2, three: 3, four: 4 }[m[1].toLowerCase()] || +m[1]) : 99;
+}
 const lineOf = f => f.line || f.application || f.name || "Unlabeled";
 
 /* ---------- matching ---------- */
@@ -278,6 +284,8 @@ function buildRows(filter) {
     if (!rows.has(key)) rows.set(key, { key, zone, label, cat: f.category, sort: f.lineSort ?? 999, cells: {} });
     (rows.get(key).cells[f.projectId] ||= []).push(f);
   }
+  // Products that differ by unit type read studio, 1BR, 2BR, 3BR; others keep their order after those.
+  for (const r of rows.values()) for (const k in r.cells) r.cells[k] = r.cells[k].map((f, i) => [unitRank(f), i, f]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
   const list = [...rows.values()].sort((a, b) => zoneIdx(a.zone) - zoneIdx(b.zone) || a.sort - b.sort || natCmp(a.label, b.label));
   list.forEach(r => { r.state = matchState(r.cells); r.std = standards[r.key] && has(standards[r.key].text) ? standards[r.key] : null; });
   return list;
