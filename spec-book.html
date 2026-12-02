@@ -156,6 +156,24 @@ tr.group td { background: var(--col); font-weight: 700; font-size: .84rem; borde
 .neg { color: var(--bad); font-weight: 600; }
 .colhead b { font-size: .9rem; text-transform: none; letter-spacing: 0; color: var(--ink); display: block; font-weight: 700; }
 .cell-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.src { display: inline-flex; align-items: center; gap: 5px; font-size: .66rem; font-weight: 600; color: var(--sc, var(--muted)); background: color-mix(in srgb, var(--sc, var(--muted)) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sc, var(--muted)) 35%, var(--border)); border-radius: 5px; padding: 2px 7px; width: fit-content; }
+.checktoggle { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.vs { display: flex; flex-direction: column; gap: 8px; }
+.vs-head, .vs-row { display: grid; grid-template-columns: 180px repeat(var(--ncol), minmax(0, 1fr)); gap: 10px; }
+.vs-head { padding: 6px 10px; border-bottom: 2px solid var(--accent); }
+.vs-head b { font-size: .92rem; }
+.vs-zone { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-top: 10px; }
+.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.vs-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vs-label b { font-size: .9rem; }
+.vs-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vs-none { font-size: .8rem; padding: 8px 0; }
+.vs-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-shadow: var(--shadow); }
+.vs-photo { position: relative; width: 120px; height: 120px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
+.vs-photo img { width: 100%; height: 100%; object-fit: contain; }
+.vs-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: .8rem; overflow-wrap: anywhere; }
+.vs-text b { font-size: .86rem; }
+@media (max-width: 760px) { .vs-head { display: none; } .vs-row { grid-template-columns: 1fr; } .vs-item { grid-template-columns: 88px minmax(0, 1fr); } .vs-photo { width: 88px; height: 88px; } .vs-cell::before { content: attr(data-p); font-size: .7rem; font-weight: 700; color: var(--muted); } }
 .code { font-weight: 700; font-size: .74rem; letter-spacing: .04em; }
 
 /* Drawer */
@@ -247,6 +265,11 @@ const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", comp
 const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]];
 const zoneOf = f => f.zone || "unassigned";
 let db = null, assets = null, downloads = null, canWrite = false;
+let lineMap = null, rawFinishes = [];
+function applyLines() {
+  const flds = lineMap?.fields || [], map = lineMap?.map || {};
+  finishes = rawFinishes.map(f => { const v = map[f.id]; if (!v) return f; const o = { ...f }; flds.forEach((k, i) => o[k] = v[i]); return o; });
+}
 let projects = [], finishes = [], loadedP = false, loadedF = false, offline = false;
 
 /* ---------- helpers ---------- */
@@ -432,7 +455,7 @@ function renderBook(m) {
   for (const f of list) (byCat[f.category] ||= []).push(f);
   for (const [k, name] of CATS) {
     const items = byCat[k]; if (!items) continue;
-    items.sort((a, b) => natCmp(a.code, b.code));
+    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(a.code, b.code));
     const sum = items.reduce((s, f) => s + ext(f), 0);
     const grid = h("div", { class: "grid" }, items.map(card));
     m.append(h("section", { class: "cat", style: `--dc: var(--c-${k})` },
@@ -453,14 +476,15 @@ function card(f) {
   const unitTxt = `${money(num(f.unitCost), true)} / ${f.unit || "EA"}`;
   const qtyTxt = has(f.qty) ? ` × ${fint.format(num(f.qty))}` : "";
   const body = h("div", { class: "card-body" },
-    has(f.application) ? h("span", { class: "app", text: f.application }) : null,
+    has(f.line || f.application) ? h("span", { class: "app", text: f.line || f.application }) : null,
     h("h3", { text: f.name || f.product || "Unnamed finish" }),
     has(f.manufacturer) || has(f.product) ? h("p", { class: "maker", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
     kv,
     has(f.unitCost) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: unitTxt + qtyTxt }), h("span", { class: "ext num", text: has(f.qty) ? money(ext(f)) : "" }))
       : has(f.qty) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: `Qty ${fint.format(num(f.qty))} ${f.unit || ""}`.trim() })) : null,
     h("div", { class: "foot" }, h("span"),
-      url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗", onclick: e => e.stopPropagation() }) : h("span", { class: "muted", text: "No link" })));
+      url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗", onclick: e => e.stopPropagation() }) : h("span", { class: "muted", text: "No link" })),
+    basisBadge(f));
   const c = h("article", { class: "card" + (canWrite ? " click" : ""), style: `--dc: var(--c-${CAT[f.category] ? f.category : "OT"})`, tabindex: canWrite ? "0" : null }, ph, body);
   if (hasVE(f)) {
     const s = savings(f), st = VE_STATUS.find(x => x[0] === (f.ve.status || "proposed"))[1];
@@ -497,61 +521,81 @@ function renderTradeTable(m, cols) {
   m.append(h("div", { class: "scroll", style: "margin-bottom:18px" }, h("table", null, h("thead", null, head), tb)));
 }
 
+const BASIS = {
+  installed: ["Installed (closeout)", "--save"],
+  brand: ["Maker confirmed, style per drawings", "--warn"],
+  design: ["Design drawings", "--warn"],
+  contract: ["Contract", "--na"]
+};
+function basisBadge(f) {
+  const b = BASIS[f.basis]; if (!b) return null;
+  return h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0] });
+}
+const makerKey = f => String(f.manufacturer || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/)[0] || "";
+const modelCodes = f => ((String(f.product || "") + " " + String(f.name || "")).toUpperCase().match(/[A-Z0-9]*\d[A-Z0-9\-\.]{2,}/g) || []).map(c => c.replace(/[^A-Z0-9]/g, "")).filter(c => c.length >= 5);
+const codesMatch = (x, y) => { const a = modelCodes(x), b = modelCodes(y); return a.some(c => b.some(d => c.includes(d) || d.includes(c))); };
+const known = f => has(f.manufacturer) && !/not specified|not stated|not identified/i.test(f.manufacturer + " " + f.product);
+function matchState(cells) {
+  const groups = Object.values(cells).filter(a => a.length);
+  if (groups.length < 2) return "only";
+  const [A, B] = groups;
+  if (A.some(x => B.some(y => codesMatch(x, y)))) return "same";
+  if (!A.some(known) || !B.some(known)) return "unknown";
+  const ma = new Set(A.map(makerKey).filter(Boolean));
+  if (B.some(y => ma.has(makerKey(y)))) return "maker";
+  return "diff";
+}
+const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--st-spec"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
+
 function renderCompare(m) {
-  const cols = sortedProjects().reverse(); // comps first, active last
-  renderTradeTable(m, cols);
+  const all = sortedProjects().reverse();
+  const cols = all.filter(p => projFinishes(p.id).length);
   const rows = new Map();
   for (const f of finishes) {
     if (!matches(f)) continue;
-    const k = rowKey(f);
-    if (!rows.has(k)) rows.set(k, { cat: f.category || "OT", label: f.application || f.name || "Unlabeled", cells: {} });
+    const k = zoneOf(f) + "|" + (f.line || f.application || f.name || "");
+    if (!rows.has(k)) rows.set(k, { zone: zoneOf(f), label: f.line || f.application || f.name || "Unlabeled", sort: f.lineSort ?? 999, cells: {} });
     (rows.get(k).cells[f.projectId] ||= []).push(f);
   }
-  if (!rows.size) { m.append(h("div", { class: "empty", text: "No finishes match this search." })); return; }
-  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 10px", text: "Products by line item" }));
-  const target = canWrite ? proj(S.compareTarget) : null;
-  const head = h("tr", null, h("th", { text: "Line item" }),
-    cols.map(p => { const t = totals(p.id); return h("th", { class: "colhead" }, h("b", { text: p.name }),
-      h("span", { text: p.role === "comp" ? "Comp" : "Active" })); }));
-  const tb = h("tbody");
-  const sorted = [...rows.values()].sort((a, b) => (CAT_ORDER[a.cat] ?? 99) - (CAT_ORDER[b.cat] ?? 99) || natCmp(a.label, b.label));
-  let lastCat = null;
-  for (const r of sorted) {
-    if (r.cat !== lastCat) { tb.append(h("tr", { class: "group", style: `--dc: var(--c-${CAT[r.cat] ? r.cat : "OT"})` }, h("td", { colspan: String(cols.length + 1), text: CAT[r.cat] || r.cat }))); lastCat = r.cat; }
-    // lowest unit cost among cells sharing the most common unit
-    const all = Object.values(r.cells).flat().filter(f => has(f.unitCost));
-    const unitCounts = {}; all.forEach(f => unitCounts[f.unit || "EA"] = (unitCounts[f.unit || "EA"] || 0) + 1);
-    const mainUnit = Object.entries(unitCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
-    const comparable = all.filter(f => (f.unit || "EA") === mainUnit);
-    const low = comparable.length > 1 ? Math.min(...comparable.map(f => num(f.unitCost))) : null;
-    const tr = h("tr", null, h("td", null, h("b", { text: r.label })));
+  let list = [...rows.values()].sort((a, b) => ZONES.findIndex(z => z[0] === a.zone) - ZONES.findIndex(z => z[0] === b.zone) || a.sort - b.sort || natCmp(a.label, b.label));
+  list.forEach(r => r.state = matchState(r.cells));
+  const counts = { same: 0, maker: 0, diff: 0, unknown: 0, only: 0 }; list.forEach(r => counts[r.state]++);
+  const bar = h("div", { class: "controls" },
+    h("label", { class: "checktoggle" }, h("input", { type: "checkbox", id: "diffonly", checked: S.diffOnly || null, onchange: e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); } }), "Differences only"),
+    h("span", { class: "grow" }),
+    ...Object.entries(MATCH).map(([k, [label, c]]) => h("span", { class: "src", style: `--sc: var(${c})`, text: `${label} ${counts[k]}` })));
+  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 6px", text: "Products side by side" }), bar);
+  if (S.diffOnly) list = list.filter(r => r.state !== "same");
+  if (!list.length) { m.append(h("div", { class: "empty", text: S.diffOnly ? "Every line item here uses the same product on both projects." : "No products match this search." })); return; }
+  const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` });
+  grid.append(h("div", { class: "vs-head" }, h("span"), cols.map(p => h("b", { text: p.name }))));
+  let lastZone = null;
+  for (const r of list) {
+    if (S.zone === "all" && r.zone !== lastZone) { grid.append(h("div", { class: "vs-zone", text: (ZONES.find(z => z[0] === r.zone) || [, r.zone])[1] })); lastZone = r.zone; }
+    const [ml, mc] = MATCH[r.state];
+    const row = h("div", { class: "vs-row" }, h("div", { class: "vs-label" }, h("b", { text: r.label }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })));
     for (const p of cols) {
       const fs = r.cells[p.id] || [];
-      const td = h("td");
-      if (!fs.length) td.append(h("span", { class: "muted", text: "-" }));
+      const cell = h("div", { class: "vs-cell", "data-p": p.name });
+      if (!fs.length) cell.append(h("span", { class: "muted vs-none", text: "Not documented" }));
       for (const f of fs) {
-        const url = safeUrl(f.url);
-        const t = h("div", { class: "t" },
-          h("b", { text: f.name || f.product || "Unnamed" }),
-          h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
-          has(f.unitCost) ? h("span", { class: "num", text: `${money(num(f.unitCost), true)} / ${f.unit || "EA"}` }) : null,
-          low != null && num(f.unitCost) === low && (f.unit || "EA") === mainUnit ? h("span", { class: "low", text: "Lowest" }) : null,
-          url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product ↗" }) : null);
-        const cellBox = h("div", { class: "cell" }, photoBox(f.imageId, "thumb"), t);
-        td.append(cellBox);
-        if (target && p.id !== target.id) {
-          const tgtItem = (r.cells[target.id] || [])[0];
-          const acts = h("div", { class: "cell-actions" });
-          acts.append(h("button", { class: "btn small ghost", text: `Copy to ${target.name}`, onclick: () => copyTo(f, target) }));
-          if (tgtItem) acts.append(h("button", { class: "btn small ghost", text: "Use as VE alternate", onclick: () => useAsVE(f, tgtItem) }));
-          t.append(acts);
-        }
+        const url = safeUrl(f.url), src = imgSrc(f.imageId);
+        cell.append(h("div", { class: "vs-item" },
+          h("div", { class: "vs-photo" }, src ? h("img", { src, alt: "", loading: "lazy" }) : h("span", { text: "No photo" }), src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null),
+          h("div", { class: "vs-text" },
+            h("b", { text: f.name || f.product || "Unnamed" }),
+            h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
+            has(f.color) ? h("span", { text: f.color }) : null,
+            basisBadge(f),
+            url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null)));
       }
-      tr.append(td);
+      row.append(cell);
     }
-    tb.append(tr);
+    grid.append(row);
   }
-  m.append(h("div", { class: "scroll" }, h("table", null, h("thead", null, head), tb)));
+  m.append(grid);
+  const tradeCols = all.filter(p => TRADES.some(([k]) => hasTrade(p, k)));
+  if (tradeCols.length) { m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:24px 0 10px", text: "Contract trade budgets (whole project)" })); renderTradeTable(m, tradeCols); }
 }
 
 function renderVE(m) {
@@ -888,6 +932,7 @@ $("btn-export").addEventListener("click", exportXlsx);
 renderCatFilter();
 S.view = ["book", "compare"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "book";
 S.projectId = recall("project");
+S.diffOnly = recall("diffOnly") === "1";
 renderAll();
 
 (async function boot() {
@@ -902,8 +947,11 @@ renderAll();
     projects = snap.docs.map(x => ({ id: x.id, ...x.data() }));
     loadedP = loadedP || !snap.metadata.fromCache; renderAll();
   }, () => { loadedP = true; renderAll(); });
+  db.doc("meta/lines").onSnapshot(snap => {
+    lineMap = snap.exists ? snap.data() : null; applyLines(); renderAll();
+  }, () => {});
   db.collection("finishes").onSnapshot(snap => {
-    finishes = snap.docs.map(x => ({ id: x.id, ...x.data() }));
+    rawFinishes = snap.docs.map(x => ({ id: x.id, ...x.data() })); applyLines();
     if (!snap.metadata.fromCache) { loadedF = true; clearTimeout(slow); renderNotes.slow = false; }
     else if (finishes.length) loadedF = true;
     renderAll();
