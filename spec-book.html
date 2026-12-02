@@ -225,7 +225,7 @@ const CATS = [
   ["WT","Window treatments"],["AM","Amenity FF&E"],["OT","Other"]
 ].map(([k, v]) => [k, tc(v)]);
 const CAT = Object.fromEntries(CATS);
-const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Other"], ["all", "All areas"]].map(([k, v]) => [k, tc(v)]);
+const ZONES = [["all", "All areas"], ["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Other"]].map(([k, v]) => [k, tc(v)]);
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
@@ -234,7 +234,7 @@ const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
 /* ---------- state + data ---------- */
-const S = { q: "", cat: "all", zone: recall("zone") || "unit", diffOnly: recall("diffOnly") === "1" };
+const S = { q: "", cat: "all", zone: recall("zone") || "all", diffOnly: recall("diffOnly") === "1" };
 let projects = [], rawFinishes = [], finishes = [], lineMap = null, standards = {};
 let loaded = false, offline = false, downloads = null;
 function applyLines() {
