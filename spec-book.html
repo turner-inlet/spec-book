@@ -82,36 +82,36 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 
 /* The table */
 .vs { display: flex; flex-direction: column; gap: 8px; }
-.vs-head, .vs-row { display: grid; grid-template-columns: 160px minmax(0, .85fr) repeat(var(--ncol), minmax(0, 1fr)); gap: 10px; }
-.vs-head { padding: 8px 10px; border-bottom: 2px solid var(--accent); position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr-h)); background: var(--bg); z-index: 5; }
+.vs-head, .vs-row { display: grid; grid-template-columns: 160px minmax(0, .85fr) repeat(var(--ncol), minmax(0, 1fr)); gap: 12px; align-items: start; }
+.vs-head { padding: 8px 13px; border-bottom: 2px solid var(--accent); position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr-h)); background: var(--bg); z-index: 5; }
 .vs-head b { font-size: .92rem; }
 .vs-head .stdh { color: var(--accent-ink); }
 .vs-zone { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-top: 10px; }
-.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
-.vs-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.vs-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 2px; }
 .vs-label b { font-size: .9rem; }
 .vs-label .cat { font-size: .64rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
-.vs-std { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 11px; font-size: .84rem; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vs-std { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-left: 3px solid var(--accent); border-radius: 8px; padding: 12px; font-size: .84rem; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .vs-std p { margin: 0; line-height: 1.4; }
 .vs-std.none { background: transparent; border-style: dashed; color: var(--faint); }
 .vs-std .st { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
 .vs-std .st.ok { color: var(--save); }
 .vs-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.vs-cell > .vs-item:only-child { flex: 1; }
-.vs-none { font-size: .8rem; padding: 8px 0; }
-.vs-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-shadow: var(--shadow); }
-.vs-photo { position: relative; width: 120px; height: 120px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
+.vs-none { font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
+.vs-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
+.vs-photo { position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
 .vs-photo img { width: 100%; height: 100%; object-fit: contain; }
 .vs-photo.zoom { cursor: zoom-in; }
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .62rem; padding: 3px 6px; }
-.vs-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: .8rem; overflow-wrap: anywhere; }
-.vs-text b { font-size: .86rem; }
+.vs-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .8rem; line-height: 1.4; overflow-wrap: anywhere; }
+.vs-text b { font-size: .86rem; line-height: 1.3; }
+.vs-text .srcbox { margin-top: 2px; }
 .srcbox { display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 760px) {
   .vs-head { display: none; }
   .vs-row { grid-template-columns: 1fr; }
-  .vs-item { grid-template-columns: 88px minmax(0, 1fr); }
-  .vs-photo { width: 88px; height: 88px; }
+  .vs-item { grid-template-columns: 80px minmax(0, 1fr); }
+  .vs-photo { width: 80px; height: 80px; }
   .vs-cell::before, .vs-std::before { content: attr(data-p); font-size: .7rem; font-weight: 700; color: var(--muted); }
 }
 
@@ -329,7 +329,7 @@ function renderMain() {
       grid.append(h("div", { class: "vs-row" },
         h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "cat", text: CAT[r.cat] || "" }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })),
         stdCell(r),
-        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map(productCard) : h("span", { class: "muted vs-none", text: "Not documented" })); })));
+        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map(productCard) : h("div", { class: "vs-none", text: "Not documented" })); })));
     }
     m.append(grid);
   }
