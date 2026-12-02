@@ -535,13 +535,15 @@ function renderBook(m) {
     m.append(sec);
   }
 }
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "source"; } };
 function lightbox(f) {
   const src = imgSrc(f.imageId); if (!src) return;
   const box = h("div", { class: "lightbox", role: "dialog", "aria-label": "Product photo", onclick: () => box.remove() },
     h("figure", null, h("img", { src, alt: f.name || "" }),
       h("figcaption", null, h("b", { text: `${f.code || ""} ${tc(f.name || f.product || "")}`.trim() }), h("br"),
         h("span", { text: [proj(f.projectId)?.name, f.manufacturer, f.product, f.color].filter(has).join(" · ") }),
-        has(f.photoNote) ? h("div", { style: "color:#b8862b;margin-top:4px", text: f.photoNote } ) : null)));
+        has(f.photoNote) ? h("div", { style: "color:#b8862b;margin-top:4px", text: f.photoNote } ) : null,
+        safeUrl(f.imageSource) ? h("div", { style: "margin-top:4px" }, h("a", { class: "link", href: safeUrl(f.imageSource), target: "_blank", rel: "noopener", onclick: e => e.stopPropagation(), text: `Photo from ${hostOf(f.imageSource)} ↗` })) : null)));
   const esc = e => { if (e.key === "Escape") { box.remove(); document.removeEventListener("keydown", esc); } };
   document.addEventListener("keydown", esc);
   document.body.append(box);
@@ -565,7 +567,8 @@ function schedRow(f, showArea) {
     h("td", { class: "opt", text: f.color || "" }),
     h("td", { class: "opt", text: f.size || "" }),
     h("td", { class: "r num nw opt", text: qty }),
-    h("td", { class: "nw" }, url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product ↗" }) : h("span", { class: "muted", text: "-" })));
+    h("td", { class: "nw" }, url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product ↗" }) : h("span", { class: "muted", text: "-" }),
+      src && safeUrl(f.imageSource) && safeUrl(f.imageSource) !== url ? h("a", { class: "link", style: "display:block;font-size:.72rem;font-weight:500", href: safeUrl(f.imageSource), target: "_blank", rel: "noopener", title: "Where this photo came from", text: "Photo ↗" }) : null));
 }
 function schedule(items, byProject) {
   const showArea = S.zone === "all";
@@ -720,7 +723,8 @@ function renderCompare(m) {
             h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
             has(f.color) ? h("span", { text: f.color }) : null,
             basisBadge(f),
-            url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null)));
+            url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
+            src && safeUrl(f.imageSource) && safeUrl(f.imageSource) !== url ? h("a", { class: "link", style: "font-size:.72rem;font-weight:500", href: safeUrl(f.imageSource), target: "_blank", rel: "noopener", text: `Photo from ${hostOf(f.imageSource)} ↗` }) : null)));
       }
       row.append(cell);
     }
