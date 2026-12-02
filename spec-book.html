@@ -43,6 +43,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.46; margin: 0; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--navy); }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
@@ -414,7 +415,7 @@ function renderProjects() {
     }
     return;
   }
-  for (const p of sortedProjects()) {
+  for (const p of sortedProjects().filter(p => projFinishes(p.id).length)) {
     box.append(h("button", { class: "chip-btn", style: `--dc: var(${p.role === "comp" ? "--na" : "--accent"})`, "aria-pressed": String(p.id === S.projectId), onclick: () => { S.projectId = p.id; store("project", p.id); renderAll(); } },
       h("span", { class: "dot" }), h("b", { text: p.name || "Untitled" }),
       h("span", { class: "role" + (p.role === "comp" ? "" : " active"), text: p.role === "comp" ? "Comp" : "Active" })));
@@ -539,7 +540,7 @@ function basisBadge(f) {
 const makerKey = f => String(f.manufacturer || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/)[0] || "";
 const modelCodes = f => ((String(f.product || "") + " " + String(f.name || "")).toUpperCase().match(/[A-Z0-9]*\d[A-Z0-9\-\.]{2,}/g) || []).map(c => c.replace(/[^A-Z0-9]/g, "")).filter(c => c.length >= 5);
 const codesMatch = (x, y) => { const a = modelCodes(x), b = modelCodes(y); return a.some(c => b.some(d => c.includes(d) || d.includes(c))); };
-const known = f => has(f.manufacturer) && !/not specified|not stated|not identified/i.test(f.manufacturer + " " + f.product);
+const known = f => has(f.manufacturer) && !/not specified|not stated|not identified/i.test(f.manufacturer);
 function matchState(cells) {
   const groups = Object.values(cells).filter(a => a.length);
   if (groups.length < 2) return "only";
@@ -638,7 +639,7 @@ function renderVE(m) {
 }
 
 function renderAll() {
-  if (!proj(S.projectId)) S.projectId = sortedProjects()[0]?.id || null;
+  if (!projFinishes(S.projectId).length) { const withData = sortedProjects().filter(p => projFinishes(p.id).length); S.projectId = (withData.find(p => p.id === "madison-midtown") || withData[0] || sortedProjects()[0])?.id || null; }
   renderTabs(); renderHeader(); renderProjects(); renderZones(); renderNotes(); renderMain();
   $("btn-add").hidden = !canWrite || S.view === "compare" || !proj(S.projectId);
   $("btn-project").hidden = !canWrite;
