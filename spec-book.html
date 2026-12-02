@@ -1,0 +1,989 @@
+<title>Inlet Finish Spec Book</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Layout: Inlet board family. Navy header band, stat tiles, grey category columns holding left-accent cards. */
+:root {
+  --navy: #0a2538;
+  --bg: #ffffff; --col: #eeeeec; --surface: #ffffff;
+  --ink: #12293a; --muted: #54626b; --faint: #8a959c; --border: #dcdbd8;
+  --accent: #3cadd1; --accent-ink: #1c7fa0;
+  --save: #37886a; --warn: #b8862b; --bad: #c0533f; --na: #7d868c;
+  --st-draft: #7d868c; --st-spec: #3f7cc0; --st-sub: #b8862b; --st-appr: #37886a; --st-ord: #8a6d9c;
+  --hdr-ink: #eef3f4; --hdr-soft: #aebdc4; --hdr-accent: #3cadd1;
+  --hatch: #e2e1de;
+  --shadow: 0 1px 2px rgba(10,37,56,.10), 0 3px 10px rgba(10,37,56,.06);
+  --c-FL: #b06a2c; --c-TL: #2f8091; --c-CB: #5a8a3f; --c-CT: #4a63a0; --c-PT: #8a6d9c; --c-PL: #3f7cc0; --c-AP: #b58a2a;
+  --c-LT: #c0533f; --c-HW: #748088; --c-DR: #6b5a45; --c-BA: #2f8091; --c-WT: #8a6d9c; --c-AM: #b06a2c; --c-OT: #7d868c;
+  --font: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --navy: #0d2b40; --bg: #06151f; --col: #0e2431; --surface: #143040;
+  --ink: #e9eef1; --muted: #93a6ae; --faint: #6a7c85; --border: #213847;
+  --accent: #3cadd1; --accent-ink: #5cc3e0;
+  --save: #55a986; --warn: #d9b04a; --bad: #d6715a; --na: #8e9aa1;
+  --st-draft: #8e9aa1; --st-spec: #6fa8dd; --st-sub: #d9b04a; --st-appr: #55a986; --st-ord: #b394c4;
+  --hatch: #1b3a4c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 3px 12px rgba(0,0,0,.3);
+  --c-FL: #cf8a45; --c-TL: #4fbdd4; --c-CB: #7fb45f; --c-CT: #7d92cf; --c-PT: #b394c4; --c-PL: #6fa8dd; --c-AP: #d3aa47;
+  --c-LT: #d6715a; --c-HW: #9aa6ac; --c-DR: #b39a7a; --c-BA: #4fbdd4; --c-WT: #b394c4; --c-AM: #cf8a45; --c-OT: #8e9aa1;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --navy: #0d2b40; --bg: #06151f; --col: #0e2431; --surface: #143040;
+  --ink: #e9eef1; --muted: #93a6ae; --faint: #6a7c85; --border: #213847;
+  --accent: #3cadd1; --accent-ink: #5cc3e0;
+  --save: #55a986; --warn: #d9b04a; --bad: #d6715a; --na: #8e9aa1;
+  --st-draft: #8e9aa1; --st-spec: #6fa8dd; --st-sub: #d9b04a; --st-appr: #55a986; --st-ord: #b394c4;
+  --hatch: #1b3a4c; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 3px 12px rgba(0,0,0,.3);
+  --c-FL: #cf8a45; --c-TL: #4fbdd4; --c-CB: #7fb45f; --c-CT: #7d92cf; --c-PT: #b394c4; --c-PL: #6fa8dd; --c-AP: #d3aa47;
+  --c-LT: #d6715a; --c-HW: #9aa6ac; --c-DR: #b39a7a; --c-BA: #4fbdd4; --c-WT: #b394c4; --c-AM: #cf8a45; --c-OT: #8e9aa1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.46; margin: 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--navy); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 0 44px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Header band */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: radial-gradient(120% 140% at 88% -20%, rgba(60,173,209,.26), transparent 60%), var(--navy); border-bottom: 3px solid var(--accent); padding-block: 15px; margin-bottom: 18px; }
+.top-inner { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.brandmark { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; }
+.brandtext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.eyebrow { font-size: .63rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--hdr-accent); margin: 0; }
+h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--hdr-ink); }
+.sub { flex-basis: 100%; color: var(--hdr-soft); font-size: .82rem; margin: 6px 0 0; max-width: 80ch; }
+.hdr-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.hdr-actions .btn { background: transparent; color: var(--hdr-ink); border-color: rgba(238,243,244,.35); }
+.hdr-actions .btn:hover { background: rgba(238,243,244,.10); }
+.hdr-actions .btn.primary { background: var(--accent); border-color: var(--accent); color: #06151f; }
+@media (max-width: 560px) { header.top { padding-block: 9px; margin-bottom: 12px; } .brandmark { width: 26px; height: 26px; } .eyebrow { font-size: .56rem; letter-spacing: .16em; } h1 { font-size: 1.1rem; } .sub { display: none; } .hdr-actions { margin-left: 0; flex-basis: 100%; } }
+
+/* Tabs and controls */
+.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+.tabs a { flex: 0 0 auto; font-size: .9rem; font-weight: 600; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; padding: 9px 14px; margin-bottom: -1px; border-radius: 6px 6px 0 0; }
+.tabs a:hover { color: var(--ink); background: var(--col); }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 14px; }
+.lbl { font-size: .66rem; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.chip-btn { font-size: .78rem; cursor: pointer; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 6px 11px; display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+.chip-btn .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--dc, var(--muted)); }
+.chip-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--dc, var(--accent)); background: color-mix(in srgb, var(--dc, var(--accent)) 14%, var(--surface)); }
+.chip-btn b { font-weight: 600; }
+.role { font-size: .6rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.role.active { color: var(--accent-ink); }
+.input, select.input, textarea.input { border: 1px solid var(--border); background: var(--surface); padding: 7px 10px; border-radius: 7px; min-width: 0; width: 100%; }
+textarea.input { resize: vertical; min-height: 64px; }
+.search { width: 240px; max-width: 100%; }
+.grow { flex: 1 1 auto; }
+.btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 13px; font-weight: 600; font-size: .82rem; cursor: pointer; border-radius: 7px; white-space: nowrap; color: var(--ink); }
+.btn:hover { background: var(--col); }
+.btn.primary { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn.small { padding: 4px 9px; font-size: .74rem; }
+.btn[disabled] { opacity: .5; cursor: default; }
+
+/* Tiles */
+.pulse { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+@media (max-width: 900px) { .pulse { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--tc, var(--accent)); border-radius: 10px; padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 3px; box-shadow: var(--shadow); min-width: 0; }
+.tval { font-size: 1.6rem; font-weight: 700; line-height: 1.05; color: var(--tc, var(--ink)); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tlabel { font-size: .64rem; text-transform: uppercase; letter-spacing: .13em; color: var(--muted); }
+@media (max-width: 560px) { .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .tval { font-size: 1.3rem; } }
+
+.note { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: .86rem; }
+.note p { margin: 0; }
+.empty { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 36px 20px; text-align: center; color: var(--muted); }
+.empty p { margin: 0 0 12px; }
+
+/* Book: category column holding cards */
+.cat { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 16px; }
+.cat-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 10px; }
+.cat-head .lane { width: 10px; height: 10px; border-radius: 50%; background: var(--dc); flex: 0 0 auto; }
+.cat-head h2 { font-size: .92rem; font-weight: 600; flex: 1; }
+.cat-head .n, .cat-head .sum { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 9px; align-items: stretch; }
+.card .foot { margin-top: auto; }
+.vs-cell > .vs-item:only-child { flex: 1; }
+.card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--dc, var(--muted)); border-radius: 8px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.card.click { cursor: pointer; }
+.card.click:hover { border-color: var(--dc); }
+.photo { position: relative; aspect-ratio: 4 / 3; max-width: 100%; background: var(--col); background-image: repeating-linear-gradient(135deg, transparent 0 9px, var(--hatch) 9px 10px); overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+.pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .68rem; padding: 4px 8px; }
+.photo .nophoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: .74rem; }
+.tag { position: absolute; left: 8px; top: 8px; background: var(--navy); color: var(--hdr-ink); font-size: .68rem; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; }
+.ptag { position: absolute; right: 8px; top: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); font-size: .66rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; }
+.ex { position: absolute; right: 8px; top: 8px; background: var(--warn); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 5px; }
+.card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card-body .app { font-size: .63rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dc); }
+.card-body h3 { font-size: .95rem; font-weight: 600; }
+.maker { color: var(--muted); margin: -3px 0 0; font-size: .8rem; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: .8rem; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.cost { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border); padding-top: 7px; margin-top: auto; gap: 8px; font-size: .8rem; }
+.cost .ext { font-weight: 700; font-size: 1rem; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8rem; }
+.link { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--st, var(--muted)); }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ve-strip { background: color-mix(in srgb, var(--save) 12%, var(--surface)); border-top: 1px solid color-mix(in srgb, var(--save) 30%, var(--border)); padding: 7px 12px; font-size: .78rem; display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+.ve-strip b { color: var(--save); font-variant-numeric: tabular-nums; }
+
+/* Tables */
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+table { border-collapse: collapse; width: 100%; font-size: .82rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--col); }
+td.r, th.r { text-align: right; }
+tr.group td { background: var(--col); font-weight: 700; font-size: .84rem; border-left: 3px solid var(--dc, transparent); }
+.thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; background: var(--col); background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 6px); overflow: hidden; border: 1px solid var(--border); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cell { display: flex; gap: 10px; min-width: 210px; }
+.cell .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cell .t b { font-weight: 600; }
+.low { color: var(--save); font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.muted { color: var(--muted); }
+.save { color: var(--save); font-weight: 600; }
+.neg { color: var(--bad); font-weight: 600; }
+.colhead b { font-size: .9rem; text-transform: none; letter-spacing: 0; color: var(--ink); display: block; font-weight: 700; }
+.cell-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.src { display: inline-flex; align-items: center; gap: 5px; font-size: .66rem; font-weight: 600; color: var(--sc, var(--muted)); background: color-mix(in srgb, var(--sc, var(--muted)) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sc, var(--muted)) 35%, var(--border)); border-radius: 5px; padding: 2px 7px; width: fit-content; }
+.srcbox { display: flex; flex-direction: column; gap: 4px; }
+.flag { font-size: .72rem; color: var(--warn); font-weight: 600; line-height: 1.35; }
+.flag::before { content: "\26A0  "; }
+.checktoggle { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.vs { display: flex; flex-direction: column; gap: 8px; }
+.vs-head, .vs-row { display: grid; grid-template-columns: 180px repeat(var(--ncol), minmax(0, 1fr)); gap: 10px; }
+.vs-head { padding: 6px 10px; border-bottom: 2px solid var(--accent); }
+.vs-head b { font-size: .92rem; }
+.vs-zone { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-top: 10px; }
+.vs-row { background: var(--col); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+.vs-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vs-label b { font-size: .9rem; }
+.vs-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vs-none { font-size: .8rem; padding: 8px 0; }
+.vs-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-shadow: var(--shadow); }
+.vs-photo { position: relative; width: 120px; height: 120px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
+.vs-photo img { width: 100%; height: 100%; object-fit: contain; }
+.vs-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: .8rem; overflow-wrap: anywhere; }
+.vs-text b { font-size: .86rem; }
+@media (max-width: 760px) { .vs-head { display: none; } .vs-row { grid-template-columns: 1fr; } .vs-item { grid-template-columns: 88px minmax(0, 1fr); } .vs-photo { width: 88px; height: 88px; } .vs-cell::before { content: attr(data-p); font-size: .7rem; font-weight: 700; color: var(--muted); } }
+.code { font-weight: 700; font-size: .74rem; letter-spacing: .04em; }
+
+/* Drawer */
+.scrim { position: fixed; inset: 0; background: rgba(6, 21, 31, .5); z-index: 40; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); z-index: 41; display: flex; flex-direction: column; border-left: 3px solid var(--accent); box-shadow: var(--shadow); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.d-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--navy); color: var(--hdr-ink); gap: 10px; }
+.d-head h2 { font-size: 1.05rem; font-weight: 600; }
+.d-head .btn { background: transparent; color: var(--hdr-ink); border-color: rgba(238,243,244,.35); }
+.d-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.d-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field .label { font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.label { font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+fieldset { border: 1px solid var(--border); border-radius: 10px; background: var(--col); padding: 12px 14px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+legend { font-weight: 700; font-size: .88rem; padding: 0 6px; }
+.drop { border: 1.5px dashed var(--border); border-radius: 8px; background: var(--surface); display: flex; gap: 12px; align-items: center; padding: 10px; cursor: pointer; }
+.drop.target { border-color: var(--accent); }
+.drop .thumb { width: 72px; height: 72px; }
+.drop small { color: var(--muted); display: block; font-size: .76rem; }
+.calc { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); }
+.calc b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--navy); color: var(--hdr-ink); border-left: 4px solid var(--accent); padding: 10px 16px; border-radius: 6px; z-index: 50; font-weight: 500; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+@media (prefers-reduced-motion: no-preference) { .drawer { animation: slide .18s ease-out; } @keyframes slide { from { transform: translateX(24px); opacity: .6; } } }
+</style>
+
+<header class="top">
+  <div class="top-inner">
+    <span class="brandmark" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="19" stroke="#3cadd1" stroke-width="1.4" opacity="0.5"/>
+        <path d="M6 17c3.2 0 3.2 3 6.4 3s3.2-3 6.4-3 3.2 3 6.4 3 3.2-3 6.4-3" stroke="#e8e7e5" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M6 23c3.2 0 3.2 3 6.4 3s3.2-3 6.4-3 3.2 3 6.4 3 3.2-3 6.4-3" stroke="#3cadd1" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M6 29c3.2 0 3.2 3 6.4 3s3.2-3 6.4-3 3.2 3 6.4 3 3.2-3 6.4-3" stroke="#3cadd1" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+      </svg>
+    </span>
+    <div class="brandtext">
+      <p class="eyebrow">Inlet Development Co. &middot; Finish Spec Book</p>
+      <h1 id="tb-title">Finish Spec Book</h1>
+    </div>
+    <div class="hdr-actions">
+      <button id="btn-export" class="btn" hidden>Export to Excel</button>
+      <button id="btn-project" class="btn" hidden>New project</button>
+      <button id="btn-add" class="btn primary" hidden>Add finish</button>
+    </div>
+    <p class="sub" id="tb-sub"></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" aria-label="Views">
+    <a href="#book" data-view="book">Spec Book</a>
+    <a href="#compare" data-view="compare">Compare</a>
+  </nav>
+  <div id="tiles" class="pulse"></div>
+  <div class="controls">
+    <span class="lbl" id="proj-lbl">Project</span>
+    <div id="projects" class="chips"></div>
+    <span class="grow"></span>
+    <input id="q" class="input search" type="search" placeholder="Search products, makers, areas" aria-label="Search finishes">
+    <select id="catf" class="input" style="width:auto" aria-label="Filter by category"></select>
+  </div>
+  <div class="controls">
+    <span class="lbl">Area</span>
+    <div id="zones" class="chips"></div>
+  </div>
+  <div id="notes"></div>
+  <main id="main"></main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+const SMALL = new Set(["a","an","and","or","of","the","to","in","on","at","by","for","per","with","vs","w/","from","as"]);
+function tc(str) {
+  return String(str ?? "").split(/(\s+|\/|-)/).map((w, i, arr) => {
+    if (!w.trim() || w === "/" || w === "-") return w;
+    if (/[A-Z].*[A-Z]|\d/.test(w) || /^[A-Z]/.test(w) && w.length <= 4 && w === w.toUpperCase()) return w; // codes, acronyms, models
+    const lead = w.match(/^[("'\[]*/)[0], core = w.slice(lead.length);
+    const prev = arr.slice(0, i).filter(x => x.trim() && x !== "/" && x !== "-").length;
+    if (prev > 0 && SMALL.has(core.toLowerCase().replace(/[,.;:)]+$/, ""))) return lead + core.toLowerCase();
+    return lead + core.charAt(0).toUpperCase() + core.slice(1);
+  }).join("");
+}
+const CATS = [
+  ["FL","Flooring"],["TL","Tile"],["CB","Cabinets"],["CT","Countertops"],["PT","Paint"],["PL","Plumbing fixtures"],
+  ["AP","Appliances"],["LT","Lighting"],["HW","Door hardware"],["DR","Doors & trim"],["BA","Bath accessories"],
+  ["WT","Window treatments"],["AM","Amenity FF&E"],["OT","Other"]
+];
+CATS.forEach(c => c[1] = tc(c[1]));
+const CAT = Object.fromEntries(CATS);
+const CAT_ORDER = Object.fromEntries(CATS.map((c, i) => [c[0], i]));
+const UNITS = ["SF","SY","LF","EA","SET","UNIT","GAL","LS"];
+const STATUS = [["draft","Draft","--st-draft"],["specified","Specified","--st-spec"],["submittal","Submittal","--st-sub"],["approved","Approved","--st-appr"],["ordered","Ordered","--st-ord"]];
+const VE_STATUS = [["proposed","Proposed"],["accepted","Accepted"],["rejected","Rejected"]];
+
+const S = { view: "book", projectId: null, q: "", cat: "all", zone: "unit", compareTarget: null };
+const ZONES = [["unit", "Units"], ["clubhouse", "Clubhouse & amenities"], ["common", "Common areas"], ["unassigned", "Area not stated"], ["all", "All areas"]];
+ZONES.forEach(z => z[1] = tc(z[1]));
+const zoneOf = f => f.zone || "unassigned";
+let db = null, assets = null, downloads = null, canWrite = false;
+let lineMap = null, rawFinishes = [];
+function applyLines() {
+  const flds = lineMap?.fields || [], map = lineMap?.map || {};
+  finishes = rawFinishes.map(f => { const v = map[f.id]; if (!v) return f; const o = { ...f }; flds.forEach((k, i) => o[k] = v[i]); return o; });
+}
+let projects = [], finishes = [], loadedP = false, loadedF = false, offline = false;
+
+/* ---------- helpers ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.setAttribute("style", v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+const $ = id => document.getElementById(id);
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[$,]/g, "")); return isFinite(n) ? n : 0; };
+const has = v => v !== undefined && v !== null && String(v).trim() !== "";
+const fmt2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const fint = new Intl.NumberFormat("en-US");
+const money = (v, d) => (d ? fmt2 : fmt0).format(v || 0);
+const safeUrl = u => (typeof u === "string" && /^https:\/\//i.test(u.trim())) ? u.trim() : null;
+const imgSrc = id => (typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id)) ? "/_blob/" + id : null;
+function store(k, v) { try { localStorage.setItem("sb:" + k, v); } catch (e) {} }
+function recall(k) { try { return localStorage.getItem("sb:" + k); } catch (e) { return null; } }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+function natCmp(a, b) { return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" }); }
+
+const ext = f => num(f.unitCost) * num(f.qty);
+const hasVE = f => f.ve && (has(f.ve.name) || has(f.ve.product) || has(f.ve.unitCost));
+const veExt = f => num(f.ve?.unitCost) * num(f.qty);
+const savings = f => hasVE(f) && has(f.ve.unitCost) ? ext(f) - veExt(f) : 0;
+const proj = id => projects.find(p => p.id === id);
+const projFinishes = id => finishes.filter(f => f.projectId === id);
+const TRADES = [
+  ["floor", "Flooring & tile", true],
+  ["casework", "Cabinets & countertops", true],
+  ["paint", "Painting & wallcovering", true],
+  ["appliances", "Appliances", true],
+  ["doors", "Doors, hardware & Div 10", true],
+  ["blinds", "Window treatments", true],
+];
+TRADES.forEach(t => t[1] = tc(t[1]));
+const tradeAmt = (p, k) => num(p?.trades?.[k]);
+const hasTrade = (p, k) => has(p?.trades?.[k]);
+function tradeTotals(p) {
+  let finish = 0, all = 0;
+  for (const [k, , isFinish] of TRADES) { const a = tradeAmt(p, k); all += a; if (isFinish) finish += a; }
+  return { finish, all };
+}
+const perUnit = (p, v) => num(p?.units) && v ? v / num(p.units) : null;
+
+function totals(pid) {
+  const list = projFinishes(pid);
+  let base = 0, proposed = 0, accepted = 0, rejected = 0, veCount = 0;
+  for (const f of list) {
+    base += ext(f);
+    if (hasVE(f)) { veCount++; const s = savings(f); const st = f.ve.status || "proposed"; if (st === "accepted") accepted += s; else if (st === "rejected") rejected += s; else proposed += s; }
+  }
+  return { base, proposed, accepted, rejected, revised: base - accepted, count: list.length, veCount };
+}
+function sortedProjects() {
+  return [...projects].sort((a, b) => (a.role === b.role ? 0 : a.role === "active" ? -1 : 1) || num(b.year) - num(a.year) || natCmp(a.name, b.name));
+}
+function matches(f) {
+  if (S.cat !== "all" && f.category !== S.cat) return false;
+  if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
+  if (!S.q) return true;
+  const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.application, f.size, f.notes, CAT[f.category], f.ve?.name, f.ve?.manufacturer, f.ve?.product].join(" ").toLowerCase();
+  return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+function photoBox(id, cls) {
+  const src = imgSrc(id);
+  return h("div", { class: cls }, src ? h("img", { src, alt: "", loading: "lazy" }) : null);
+}
+function statusPill(s) {
+  const st = STATUS.find(x => x[0] === s) || STATUS[0];
+  return h("span", { class: "pill", style: `--st: var(${st[2]})`, text: st[1] });
+}
+
+/* ---------- header, toolbar ---------- */
+function renderHeader() {
+  const p = proj(S.projectId);
+  const box = $("tiles"); box.replaceChildren();
+  box.hidden = true; // summary tiles off until the numbers are verified
+  const tile = (label, value, color) => box.append(h("div", { class: "tile", style: color ? `--tc: var(${color})` : null },
+    h("span", { class: "tval", text: value }), h("span", { class: "tlabel", text: label })));
+  if (S.view === "compare") {
+    $("tb-title").textContent = "Comp Set Comparison";
+    $("tb-sub").textContent = "Contract trade budgets per apartment unit, then every product side by side, matched by area and category.";
+    for (const c of sortedProjects().reverse().filter(x => x.role === "comp")) {
+      const pu = perUnit(c, tradeTotals(c).finish);
+      tile(`${c.name} finishes / unit`, pu ? money(pu) : "-", "--warn");
+    }
+    tile("Products", fint.format(finishes.length));
+    tile("With photo", fint.format(finishes.filter(f => imgSrc(f.imageId)).length), "--st-spec");
+    tile("With link", fint.format(finishes.filter(f => safeUrl(f.url)).length), "--st-spec");
+    return;
+  }
+  if (!p) {
+    $("tb-title").textContent = S.projectId === "all" ? "All Projects" : "Finish Spec Book";
+    $("tb-sub").textContent = !loadedF ? "Loading projects..." : sortedProjects().filter(x => projFinishes(x.id).length).map(x => x.name).join(" and ");
+    tile("Projects", String(projects.length)); tile("Products", String(finishes.length));
+    return;
+  }
+  const list = projFinishes(p.id);
+  $("tb-title").textContent = p.name || "Untitled project";
+  $("tb-sub").textContent = [p.role === "comp" ? "Comp set" : "Upcoming project", p.location, has(p.units) ? fint.format(num(p.units)) + " units" : null, has(p.sf) ? fint.format(num(p.sf)) + " GSF" : null, p.year].filter(has).join(" · ");
+  const tt = tradeTotals(p);
+  tile("Products", String(list.length));
+  tile("With photo", String(list.filter(f => imgSrc(f.imageId)).length), "--st-spec");
+  tile("With link", String(list.filter(f => safeUrl(f.url)).length), "--st-spec");
+  tile("Units", has(p.units) ? fint.format(num(p.units)) : "-");
+  tile("Finish trades", tt.finish ? money(tt.finish) : "-");
+  tile("Finish trades / unit", perUnit(p, tt.finish) ? money(perUnit(p, tt.finish)) : "-", "--warn");
+}
+
+function renderTabs() {
+  document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === S.view ? "page" : "false"));
+}
+function renderCatFilter() {
+  const sel = $("catf"); const cur = S.cat;
+  sel.replaceChildren(h("option", { value: "all", text: "All categories" }), ...CATS.map(([k, v]) => h("option", { value: k, text: v })));
+  sel.value = cur;
+}
+function renderProjects() {
+  const box = $("projects"); box.replaceChildren();
+  $("proj-lbl").hidden = S.view === "compare";
+  if (S.view === "compare") {
+    const actives = projects.filter(p => p.role !== "comp");
+    if (canWrite && actives.length) {
+      const sel = h("select", { class: "input", id: "cmp-target", style: "width:auto", "aria-label": "Project to copy selections into" },
+        actives.map(p => h("option", { value: p.id, text: p.name })));
+      if (!S.compareTarget || !proj(S.compareTarget)) S.compareTarget = actives[0].id;
+      sel.value = S.compareTarget;
+      sel.addEventListener("change", () => { S.compareTarget = sel.value; renderMain(); });
+      box.append(h("span", { class: "lbl", text: "Copy into" }), sel);
+    }
+    return;
+  }
+  box.append(h("button", { class: "chip-btn", style: "--dc: var(--accent)", "aria-pressed": String(S.projectId === "all"), onclick: () => { S.projectId = "all"; store("project", "all"); renderAll(); } },
+    h("span", { class: "dot" }), h("b", { text: "All" })));
+  for (const p of sortedProjects().filter(p => projFinishes(p.id).length)) {
+    box.append(h("button", { class: "chip-btn", style: `--dc: var(${p.role === "comp" ? "--na" : "--accent"})`, "aria-pressed": String(p.id === S.projectId), onclick: () => { S.projectId = p.id; store("project", p.id); renderAll(); } },
+      h("span", { class: "dot" }), h("b", { text: p.name || "Untitled" }),
+      h("span", { class: "role" + (p.role === "comp" ? "" : " active"), text: p.role === "comp" ? "Comp" : "Active" })));
+  }
+  if (canWrite && proj(S.projectId)) box.append(h("button", { class: "btn small ghost", text: "Edit project", onclick: () => openProject(proj(S.projectId)) }));
+}
+function renderNotes() {
+  const box = $("notes"); box.replaceChildren();
+  if (offline) { box.append(h("div", { class: "note" }, h("p", { text: "This page keeps its data on claude.ai. Open it there to see and edit the spec book." }))); return; }
+  if (!loadedF && renderNotes.slow) box.append(h("div", { class: "note" }, h("p", { text: "The spec book data can't be reached yet. It will appear as soon as the connection returns." })));
+  const exN = finishes.filter(f => f.example).length;
+  if (exN) {
+    box.append(h("div", { class: "note" },
+      h("p", { text: `${exN} finishes marked Example are placeholders so you can see how comparing and VE work. Their products and prices are illustrative, not from your projects.` }),
+      canWrite ? h("button", { class: "btn small", text: "Clear examples", onclick: clearExamples }) : null));
+  }
+}
+
+/* ---------- views ---------- */
+function renderMain() {
+  const m = $("main"); m.replaceChildren();
+  if (!loadedF && !finishes.length) { m.append(h("div", { class: "empty", text: offline ? "No data in this view." : "Loading the spec book..." })); return; }
+  if (!projects.length) {
+    m.append(h("div", { class: "empty" }, h("p", { text: "No projects yet." }), canWrite ? h("button", { class: "btn primary", text: "Add a project", onclick: () => openProject(null) }) : null));
+    return;
+  }
+  if (S.view === "compare") return renderCompare(m);
+  return renderBook(m);
+}
+
+const scoped = () => S.projectId === "all" ? finishes : projFinishes(S.projectId);
+function renderBook(m) {
+  const p = proj(S.projectId);
+  const list = scoped().filter(matches);
+  if (!list.length) {
+    m.append(h("div", { class: "empty" },
+      h("p", { text: S.q || S.cat !== "all" ? "No finishes match this search." : `No finishes in ${p?.name || "these projects"} yet.` }),
+      canWrite && !S.q ? h("button", { class: "btn primary", text: "Add finish", onclick: () => openFinish(null) }) : null));
+    return;
+  }
+  const byCat = {};
+  for (const f of list) (byCat[f.category] ||= []).push(f);
+  for (const [k, name] of CATS) {
+    const items = byCat[k]; if (!items) continue;
+    items.sort((a, b) => (a.lineSort ?? 999) - (b.lineSort ?? 999) || natCmp(proj(a.projectId)?.name, proj(b.projectId)?.name) || natCmp(a.code, b.code));
+    const sum = items.reduce((s, f) => s + ext(f), 0);
+    const grid = h("div", { class: "grid" }, items.map(card));
+    m.append(h("section", { class: "cat", style: `--dc: var(--c-${k})` },
+      h("div", { class: "cat-head" }, h("span", { class: "lane" }), h("h2", { text: name }), sum ? h("span", { class: "sum", text: money(sum) }) : null, h("span", { class: "n", text: `${items.length}` })), grid));
+  }
+}
+function card(f) {
+  const url = safeUrl(f.url);
+  const ph = photoBox(f.imageId, "photo");
+  if (!imgSrc(f.imageId)) ph.append(h("span", { class: "nophoto", text: "No photo" }));
+  ph.append(h("span", { class: "tag", text: f.code || "-" }));
+  ph.append(h("span", { class: "ptag", text: proj(f.projectId)?.name || "" }));
+  if (f.example) ph.append(h("span", { class: "ex", text: "Example" }));
+  if (imgSrc(f.imageId) && has(f.photoNote)) ph.append(h("span", { class: "pnote", text: f.photoNote }));
+  const kv = h("dl", { class: "kv" });
+  const add = (k, v) => { if (has(v)) kv.append(h("dt", { text: k }), h("dd", { text: v })); };
+  if (S.zone === "all") add("Area", (ZONES.find(z => z[0] === zoneOf(f)) || [, ""])[1]);
+  add("Color", f.color); add("Size", f.size);
+  const unitTxt = `${money(num(f.unitCost), true)} / ${f.unit || "EA"}`;
+  const qtyTxt = has(f.qty) ? ` × ${fint.format(num(f.qty))}` : "";
+  const body = h("div", { class: "card-body" },
+    has(f.line || f.application) ? h("span", { class: "app", text: tc(f.line || f.application) }) : null,
+    h("h3", { text: tc(f.name || f.product || "Unnamed finish") }),
+    has(f.manufacturer) || has(f.product) ? h("p", { class: "maker", text: [f.manufacturer, f.product].filter(has).join(" · ") }) : null,
+    kv,
+    has(f.unitCost) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: unitTxt + qtyTxt }), h("span", { class: "ext num", text: has(f.qty) ? money(ext(f)) : "" }))
+      : has(f.qty) ? h("div", { class: "cost" }, h("span", { class: "muted num", text: `Qty ${fint.format(num(f.qty))} ${f.unit || ""}`.trim() })) : null,
+    h("div", { class: "foot" }, h("span"),
+      url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗", onclick: e => e.stopPropagation() }) : h("span", { class: "muted", text: "No link" })),
+    basisBadge(f));
+  const c = h("article", { class: "card" + (canWrite ? " click" : ""), style: `--dc: var(--c-${CAT[f.category] ? f.category : "OT"})`, tabindex: canWrite ? "0" : null }, ph, body);
+  if (hasVE(f)) {
+    const s = savings(f), st = VE_STATUS.find(x => x[0] === (f.ve.status || "proposed"))[1];
+    c.append(h("div", { class: "ve-strip" }, h("span", { text: `VE ${st.toLowerCase()}: ${[f.ve.manufacturer, f.ve.name || f.ve.product].filter(has).join(" ")}` }),
+      h("b", { text: s ? (s > 0 ? "−" : "+") + money(Math.abs(s)) : "" })));
+  }
+  if (canWrite) { c.addEventListener("click", () => openFinish(f)); c.addEventListener("keydown", e => { if (e.key === "Enter") openFinish(f); }); }
+  return c;
+}
+
+const rowKey = f => zoneOf(f) + "|" + (f.category || "OT") + "|" + String(f.application || f.name || "").trim().toLowerCase();
+function renderTradeTable(m, cols) {
+  if (!cols.some(p => TRADES.some(([k]) => hasTrade(p, k)))) return;
+  const head = h("tr", null, h("th", { text: "Trade Budget (Whole Project, Units + Clubhouse)" }), cols.map(p => h("th", { class: "colhead r" }, h("b", { text: p.name }),
+    h("span", { text: num(p.units) ? `${fint.format(num(p.units))} units` : "Units not set" }))));
+  const tb = h("tbody");
+  const row = (label, vals, cls, scopeNotes) => {
+    const pus = vals.map((v, i) => perUnit(cols[i], v)).filter(x => x);
+    const low = pus.length > 1 ? Math.min(...pus) : null;
+    tb.append(h("tr", { class: cls || null }, h("td", null, h("b", { text: label })),
+      vals.map((v, i) => {
+        const pu = perUnit(cols[i], v); const note = scopeNotes?.[i];
+        return h("td", { class: "r num", title: note || null },
+          v ? h("div", { text: money(v) }) : h("span", { class: "muted", text: "-" }),
+          pu ? h("div", { class: pu === low ? "save" : "muted", text: `${money(pu)} / unit` }) : null,
+          note && cls !== "group" ? h("div", { class: "muted", style: "font-size:.7rem;max-width:22ch;margin-left:auto", text: note }) : null);
+      })));
+  };
+  for (const [k, label] of TRADES) {
+    if (!cols.some(p => hasTrade(p, k))) continue;
+    row(label, cols.map(p => tradeAmt(p, k)), null, cols.map(p => p.tradeNotes?.[k] || ""));
+  }
+  row("Interior Finish Trades", cols.map(p => tradeTotals(p).finish), "group");
+  m.append(h("div", { class: "scroll", style: "margin-bottom:18px" }, h("table", null, h("thead", null, head), tb)));
+}
+
+const BASIS = {
+  installed: ["Installed (closeout)", "--save"],
+  brand: ["Maker confirmed, style per drawings", "--warn"],
+  design: ["Design drawings", "--warn"],
+  contract: ["Contract", "--na"]
+};
+Object.values(BASIS).forEach(b => b[0] = tc(b[0]));
+function basisBadge(f) {
+  const b = BASIS[f.basis]; if (!b && !has(f.flag)) return null;
+  return h("div", { class: "srcbox" },
+    b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0] }) : null,
+    has(f.flag) ? h("span", { class: "flag", text: f.flag }) : null);
+}
+const makerKey = f => String(f.manufacturer || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/)[0] || "";
+const modelCodes = f => ((String(f.product || "") + " " + String(f.name || "")).toUpperCase().match(/[A-Z0-9]*\d[A-Z0-9\-\.]{2,}/g) || []).map(c => c.replace(/[^A-Z0-9]/g, "")).filter(c => c.length >= 5);
+const codesMatch = (x, y) => { const a = modelCodes(x), b = modelCodes(y); return a.some(c => b.some(d => c.includes(d) || d.includes(c))); };
+const known = f => has(f.manufacturer) && !/not specified|not stated|not identified/i.test(f.manufacturer);
+function matchState(cells) {
+  const groups = Object.values(cells).filter(a => a.length);
+  if (groups.length < 2) return "only";
+  const [A, B] = groups;
+  if (A.some(x => B.some(y => codesMatch(x, y)))) return "same";
+  if (!A.some(known) || !B.some(known)) return "unknown";
+  const ma = new Set(A.map(makerKey).filter(Boolean));
+  if (B.some(y => ma.has(makerKey(y)))) return "maker";
+  return "diff";
+}
+const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--st-spec"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
+
+Object.values(MATCH).forEach(b => b[0] = tc(b[0]));
+function renderCompare(m) {
+  const all = sortedProjects().reverse();
+  const cols = all.filter(p => projFinishes(p.id).length);
+  const rows = new Map();
+  for (const f of finishes) {
+    if (!matches(f)) continue;
+    const k = zoneOf(f) + "|" + (f.line || f.application || f.name || "");
+    if (!rows.has(k)) rows.set(k, { zone: zoneOf(f), label: f.line || f.application || f.name || "Unlabeled", sort: f.lineSort ?? 999, cells: {} });
+    (rows.get(k).cells[f.projectId] ||= []).push(f);
+  }
+  let list = [...rows.values()].sort((a, b) => ZONES.findIndex(z => z[0] === a.zone) - ZONES.findIndex(z => z[0] === b.zone) || a.sort - b.sort || natCmp(a.label, b.label));
+  list.forEach(r => r.state = matchState(r.cells));
+  const counts = { same: 0, maker: 0, diff: 0, unknown: 0, only: 0 }; list.forEach(r => counts[r.state]++);
+  const bar = h("div", { class: "controls" },
+    h("label", { class: "checktoggle" }, h("input", { type: "checkbox", id: "diffonly", checked: S.diffOnly || null, onchange: e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); } }), "Differences Only"),
+    h("span", { class: "grow" }),
+    ...Object.entries(MATCH).map(([k, [label, c]]) => h("span", { class: "src", style: `--sc: var(${c})`, text: `${label} ${counts[k]}` })));
+  m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:0 0 6px", text: "Products Side by Side" }), bar);
+  if (S.diffOnly) list = list.filter(r => r.state !== "same");
+  if (!list.length) { m.append(h("div", { class: "empty", text: S.diffOnly ? "Every line item here uses the same product on both projects." : "No products match this search." })); return; }
+  const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` });
+  grid.append(h("div", { class: "vs-head" }, h("span"), cols.map(p => h("b", { text: p.name }))));
+  let lastZone = null;
+  for (const r of list) {
+    if (S.zone === "all" && r.zone !== lastZone) { grid.append(h("div", { class: "vs-zone", text: (ZONES.find(z => z[0] === r.zone) || [, r.zone])[1] })); lastZone = r.zone; }
+    const [ml, mc] = MATCH[r.state];
+    const row = h("div", { class: "vs-row" }, h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })));
+    for (const p of cols) {
+      const fs = r.cells[p.id] || [];
+      const cell = h("div", { class: "vs-cell", "data-p": p.name });
+      if (!fs.length) cell.append(h("span", { class: "muted vs-none", text: "Not documented" }));
+      for (const f of fs) {
+        const url = safeUrl(f.url), src = imgSrc(f.imageId);
+        cell.append(h("div", { class: "vs-item" },
+          h("div", { class: "vs-photo" }, src ? h("img", { src, alt: "", loading: "lazy" }) : h("span", { text: "No photo" }), src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null),
+          h("div", { class: "vs-text" },
+            h("b", { text: tc(f.name || f.product || "Unnamed") }),
+            h("span", { class: "muted", text: [f.manufacturer, f.product !== f.name ? f.product : null].filter(has).join(" · ") }),
+            has(f.color) ? h("span", { text: f.color }) : null,
+            basisBadge(f),
+            url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null)));
+      }
+      row.append(cell);
+    }
+    grid.append(row);
+  }
+  m.append(grid);
+  const tradeCols = all.filter(p => TRADES.some(([k]) => hasTrade(p, k)));
+  if (tradeCols.length) { m.append(h("h2", { style: "font-size:.92rem;font-weight:600;margin:24px 0 10px", text: "Contract Trade Budgets (Whole Project)" })); renderTradeTable(m, tradeCols); }
+}
+
+function renderVE(m) {
+  const p = proj(S.projectId);
+  const list = projFinishes(S.projectId).filter(matches).sort((a, b) => (CAT_ORDER[a.category] ?? 99) - (CAT_ORDER[b.category] ?? 99) || natCmp(a.code, b.code));
+  if (!list.length) { m.append(h("div", { class: "empty", text: `No finishes in ${p?.name || "this project"} to value-engineer yet.` })); return; }
+  const tb = h("tbody");
+  for (const f of list) {
+    const ve = hasVE(f);
+    const s = savings(f);
+    const statusCell = h("td");
+    if (ve && canWrite) {
+      const sel = h("select", { class: "input", "aria-label": "VE status", style: "width:auto" }, VE_STATUS.map(([k, v]) => h("option", { value: k, text: v })));
+      sel.value = f.ve.status || "proposed";
+      sel.addEventListener("change", () => saveDoc(f.id, { ...strip(f), ve: { ...f.ve, status: sel.value } }, "VE status updated"));
+      statusCell.append(sel);
+    } else statusCell.append(h("span", { class: "muted", text: ve ? (VE_STATUS.find(x => x[0] === (f.ve.status || "proposed"))[1]) : "-" }));
+    tb.append(h("tr", null,
+      h("td", { class: "code", text: f.code || "" }),
+      h("td", null, h("div", { class: "cell" }, photoBox(f.imageId, "thumb"), h("div", { class: "t" }, h("b", { text: f.name || f.product || "Unnamed" }),
+        h("span", { class: "muted", text: [f.manufacturer, f.application].filter(has).join(" · ") }),
+        h("span", { class: "num", text: has(f.unitCost) ? `${money(num(f.unitCost), true)} / ${f.unit || "EA"} × ${fint.format(num(f.qty))}` : "No price" })))),
+      h("td", { class: "r num", text: money(ext(f)) }),
+      h("td", null, ve ? h("div", { class: "cell" }, photoBox(f.ve.imageId, "thumb"), h("div", { class: "t" }, h("b", { text: f.ve.name || f.ve.product || "Alternate" }),
+        h("span", { class: "muted", text: [f.ve.manufacturer, f.ve.source ? "from " + f.ve.source : null].filter(has).join(" · ") }),
+        h("span", { class: "num", text: has(f.ve.unitCost) ? `${money(num(f.ve.unitCost), true)} / ${f.unit || "EA"}` : "No price" }),
+        safeUrl(f.ve.url) ? h("a", { class: "link", href: safeUrl(f.ve.url), target: "_blank", rel: "noopener", text: "Product ↗" }) : null))
+        : (canWrite ? h("button", { class: "btn small ghost", text: "Add alternate", onclick: () => openFinish(f, true) }) : h("span", { class: "muted", text: "-" }))),
+      h("td", { class: "r num " + (s > 0 ? "save" : s < 0 ? "neg" : ""), text: ve && has(f.ve.unitCost) ? (s >= 0 ? "" : "+") + money(Math.abs(s)) : "" }),
+      statusCell,
+      h("td", null, canWrite ? h("button", { class: "btn small ghost", text: "Edit", onclick: () => openFinish(f, ve) }) : null)));
+  }
+  m.append(h("div", { class: "scroll" }, h("table", null,
+    h("thead", null, h("tr", null, ["Code", "Specified", "Extended", "VE alternate", "Savings", "VE status", ""].map((x, i) => h("th", { class: i === 2 || i === 4 ? "r" : "", text: x })))), tb)));
+}
+
+function renderAll() {
+  if (S.projectId !== "all" && !projFinishes(S.projectId).length) S.projectId = "all";
+  renderTabs(); renderHeader(); renderProjects(); renderZones(); renderNotes(); renderMain();
+  $("btn-add").hidden = !canWrite || S.view === "compare" || !proj(S.projectId);
+  $("btn-project").hidden = !canWrite;
+  $("btn-export").hidden = !downloads || !finishes.length;
+}
+
+/* ---------- writes ---------- */
+function strip(f) { const o = { ...f }; delete o.id; return o; }
+async function saveDoc(id, body, msg) {
+  try {
+    await db.collection("finishes").doc(id).set(body);
+    if (msg) toast(msg);
+    return true;
+  } catch (e) { writeFailed(e); return false; }
+}
+function writeFailed(e) {
+  if (e?.code === "invalid_argument" || e?.code === "not_granted") { canWrite = false; renderAll(); toast("You have view access, so changes can't be saved."); }
+  else if (e?.code === "quota_exceeded") toast("The spec book is full. Delete unused finishes and try again.");
+  else toast("Couldn't save. Check your connection and try again.");
+}
+function nextCode(pid, cat) {
+  let max = 0;
+  for (const f of projFinishes(pid)) { const m = String(f.code || "").match(/^([A-Z]+)-(\d+)/); if (m && m[1] === cat) max = Math.max(max, +m[2]); }
+  return `${cat}-${max + 1}`;
+}
+async function copyTo(f, target) {
+  const body = strip(f);
+  delete body.ve; delete body.example;
+  Object.assign(body, { projectId: target.id, code: nextCode(target.id, f.category || "OT"), qty: "", status: "draft", notes: [`Copied from ${proj(f.projectId)?.name || "comp"} ${f.code || ""}`.trim(), f.notes].filter(has).join("\n") });
+  try { await db.collection("finishes").doc().set(body); toast(`Copied to ${target.name}. Add a quantity there.`); } catch (e) { writeFailed(e); }
+}
+async function useAsVE(src, tgt) {
+  const ve = { name: src.name || "", manufacturer: src.manufacturer || "", product: src.product || "", url: src.url || "", imageId: src.imageId || "", unitCost: src.unitCost ?? "", status: "proposed", source: `${proj(src.projectId)?.name || "comp"} ${src.code || ""}`.trim(), notes: "" };
+  if ((src.unit || "EA") !== (tgt.unit || "EA")) ve.notes = `Comp priced per ${src.unit || "EA"}, spec per ${tgt.unit || "EA"}. Check units.`;
+  if (await saveDoc(tgt.id, { ...strip(tgt), ve }, `Set as VE alternate on ${tgt.code || tgt.name}`)) {}
+}
+async function clearExamples() {
+  const ex = finishes.filter(f => f.example), exP = projects.filter(p => p.example);
+  for (const f of ex) { try { await db.collection("finishes").doc(f.id).delete(); } catch (e) { writeFailed(e); return; } }
+  for (const p of exP) { if (!finishes.some(f => f.projectId === p.id && !f.example)) try { await db.collection("projects").doc(p.id).delete(); } catch (e) {} }
+  toast("Examples cleared");
+}
+
+/* ---------- drawer ---------- */
+let drawerEl = null, pasteTarget = null;
+function closeDrawer() { if (drawerEl) { drawerEl.remove(); drawerEl = null; pasteTarget = null; } }
+function drawer(title, body, foot) {
+  closeDrawer();
+  const scrim = h("div", { class: "scrim", onclick: closeDrawer });
+  const d = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": title },
+    h("div", { class: "d-head" }, h("h2", { text: title }), h("button", { class: "btn small ghost", text: "Close", onclick: closeDrawer })),
+    h("div", { class: "d-body" }, body), h("div", { class: "d-foot" }, foot));
+  drawerEl = h("div", null, scrim, d);
+  document.body.append(drawerEl);
+  d.querySelector("input, select, textarea")?.focus();
+}
+const fld = (id, label, input) => h("label", { class: "field", for: id }, h("span", { class: "label", text: label }), input);
+const inp = (id, value, attrs) => h("input", { id, class: "input", value: value ?? "", ...attrs });
+
+function photoPicker(id, current, label) {
+  const state = { imageId: current || "" };
+  const th = photoBox(state.imageId, "thumb");
+  const file = h("input", { type: "file", accept: "image/*", id, hidden: true });
+  const msg = h("small", { text: assets ? "Click to choose, drop a file, or paste an image (copy it from the product page)." : "Photo upload is available to editors." });
+  const box = h("div", { class: "drop", tabindex: "0", role: "button", "aria-label": label }, th, h("div", null, h("b", { text: label }), msg), file);
+  async function take(blob) {
+    if (!assets) return;
+    if (!blob.type.startsWith("image/")) { toast("That file isn't an image."); return; }
+    msg.textContent = "Uploading...";
+    try {
+      const r = await assets.upload(blob);
+      state.imageId = r.id; th.replaceChildren(h("img", { src: imgSrc(r.id) || r.url, alt: "" })); msg.textContent = "Photo ready. Save to keep it.";
+    } catch (e) { msg.textContent = "Upload failed. Try a smaller JPG or PNG."; }
+  }
+  box.addEventListener("click", () => { pasteTarget = take; document.querySelectorAll(".drop").forEach(x => x.classList.remove("target")); box.classList.add("target"); if (assets) file.click(); });
+  box.addEventListener("focus", () => { pasteTarget = take; document.querySelectorAll(".drop").forEach(x => x.classList.remove("target")); box.classList.add("target"); });
+  box.addEventListener("dragover", e => e.preventDefault());
+  box.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) take(f); });
+  file.addEventListener("change", () => { if (file.files[0]) take(file.files[0]); });
+  if (!pasteTarget) pasteTarget = take;
+  return { el: box, state, clear() { state.imageId = ""; th.replaceChildren(); } };
+}
+document.addEventListener("paste", e => {
+  if (!drawerEl || !pasteTarget) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); pasteTarget(item.getAsFile()); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+function openFinish(f, focusVE) {
+  const isNew = !f;
+  const pid = f?.projectId || S.projectId;
+  const cat0 = f?.category || (S.cat !== "all" ? S.cat : "FL");
+  const v = f?.ve || {};
+  const catSel = h("select", { id: "f-cat", class: "input" }, CATS.map(([k, n]) => h("option", { value: k, text: n })));
+  catSel.value = cat0;
+  const code = inp("f-code", f?.code || nextCode(pid, cat0));
+  let codeAuto = isNew;
+  code.addEventListener("input", () => codeAuto = false);
+  catSel.addEventListener("change", () => { if (codeAuto) code.value = nextCode(pid, catSel.value); });
+  const projSel = h("select", { id: "f-proj", class: "input" }, sortedProjects().map(p => h("option", { value: p.id, text: p.name })));
+  projSel.value = pid;
+  const unitSel = h("select", { id: "f-unit", class: "input" }, UNITS.map(u => h("option", { value: u, text: u })));
+  unitSel.value = f?.unit || "SF";
+  const stSel = h("select", { id: "f-status", class: "input" }, STATUS.map(([k, n]) => h("option", { value: k, text: n })));
+  stSel.value = f?.status || "draft";
+  const cost = inp("f-cost", f?.unitCost ?? "", { inputmode: "decimal", placeholder: "0.00" });
+  const qty = inp("f-qty", f?.qty ?? "", { inputmode: "decimal", placeholder: "0" });
+  const extOut = h("b"); const veOut = h("b");
+  const base = photoPicker("f-photo", f?.imageId, "Product photo");
+
+  const veOn = h("input", { type: "checkbox", id: "f-veon" }); veOn.checked = hasVE(f || {}) || !!focusVE;
+  const veCost = inp("v-cost", v.unitCost ?? "", { inputmode: "decimal", placeholder: "0.00" });
+  const veSt = h("select", { id: "v-status", class: "input" }, VE_STATUS.map(([k, n]) => h("option", { value: k, text: n })));
+  veSt.value = v.status || "proposed";
+  const alt = photoPicker("v-photo", v.imageId, "Alternate photo");
+  const veBody = h("div", { style: "display:flex;flex-direction:column;gap:10px" },
+    h("div", { class: "row2" }, fld("v-name", "Alternate item", inp("v-name", v.name)), fld("v-maker", "Manufacturer", inp("v-maker", v.manufacturer))),
+    h("div", { class: "row2" }, fld("v-product", "Product / model", inp("v-product", v.product)), fld("v-url", "Product link", inp("v-url", v.url, { type: "url", placeholder: "https://" }))),
+    h("div", { class: "row2" }, fld("v-cost", "Alt unit cost", veCost), fld("v-status", "VE status", veSt)),
+    alt.el, fld("v-notes", "VE notes", h("textarea", { id: "v-notes", class: "input", rows: "2" }, v.notes || "")),
+    h("div", { class: "calc" }, h("span", { text: "Savings at this quantity" }), veOut));
+  veBody.hidden = !veOn.checked;
+  veOn.addEventListener("change", () => veBody.hidden = !veOn.checked);
+
+  function recalc() {
+    const e = num(cost.value) * num(qty.value); extOut.textContent = money(e);
+    const s = e - num(veCost.value) * num(qty.value); veOut.textContent = has(veCost.value) ? (s >= 0 ? money(s) : "+" + money(-s) + " more") : "-";
+  }
+  [cost, qty, veCost].forEach(x => x.addEventListener("input", recalc)); recalc();
+
+  const body = h("form", { id: "finish-form", style: "display:contents", onsubmit: e => { e.preventDefault(); save(); } },
+    h("div", { class: "row3" }, fld("f-proj", "Project", projSel), fld("f-cat", "Category", catSel), fld("f-code", "Code", code)),
+    fld("f-app", "Area / application", inp("f-app", f?.application, { placeholder: "Unit kitchen backsplash", list: "apps" })),
+    h("datalist", { id: "apps" }, [...new Set(finishes.filter(x => x.category === catSel.value || true).map(x => x.application).filter(has))].map(a => h("option", { value: a }))),
+    h("div", { class: "row2" }, fld("f-name", "Item", inp("f-name", f?.name, { placeholder: "Luxury vinyl plank", required: true })), fld("f-maker", "Manufacturer", inp("f-maker", f?.manufacturer))),
+    h("div", { class: "row2" }, fld("f-product", "Product / collection", inp("f-product", f?.product)), fld("f-color", "Color / finish", inp("f-color", f?.color))),
+    h("div", { class: "row2" }, fld("f-size", "Size", inp("f-size", f?.size)), fld("f-url", "Product link", inp("f-url", f?.url, { type: "url", placeholder: "https://" }))),
+    base.el,
+    h("div", { class: "row3" }, fld("f-cost", "Unit cost ($)", cost), fld("f-unit", "Unit", unitSel), fld("f-qty", "Quantity", qty)),
+    h("div", { class: "calc" }, h("span", { text: "Extended cost" }), extOut),
+    h("div", { class: "row2" }, fld("f-status", "Status", stSel), fld("f-supplier", "Supplier", inp("f-supplier", f?.supplier))),
+    fld("f-notes", "Notes", h("textarea", { id: "f-notes", class: "input", rows: "2" }, f?.notes || "")),
+    h("fieldset", null, h("legend", { text: "Value engineering" }),
+      h("label", { style: "display:flex;gap:8px;align-items:center" }, veOn, h("span", { text: "Price a lower-cost alternate for this item" })), veBody));
+
+  const saveBtn = h("button", { class: "btn primary", type: "submit", form: "finish-form", text: isNew ? "Add finish" : "Save" });
+  let armed = false;
+  const del = isNew ? h("span") : h("button", { class: "btn danger", type: "button", text: "Delete", onclick: async () => {
+    if (!armed) { armed = true; del.textContent = "Confirm delete"; setTimeout(() => { armed = false; del.textContent = "Delete"; }, 4000); return; }
+    try { await db.collection("finishes").doc(f.id).delete(); closeDrawer(); toast("Finish deleted"); } catch (e) { writeFailed(e); }
+  } });
+  drawer(isNew ? "Add finish" : `Edit ${f.code || "finish"}`, body, [del, h("span", { class: "grow" }), h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: closeDrawer }), saveBtn]);
+  if (focusVE) setTimeout(() => $("v-name")?.focus(), 0);
+
+  async function save() {
+    const val = id => ($(id)?.value ?? "").trim();
+    if (!val("f-name")) { $("f-name").focus(); toast("Give the item a name."); return; }
+    const urlv = val("f-url");
+    if (urlv && !safeUrl(urlv)) { toast("Product links need to start with https://"); $("f-url").focus(); return; }
+    const out = {
+      projectId: projSel.value, category: catSel.value, code: val("f-code"), application: val("f-app"), name: val("f-name"),
+      manufacturer: val("f-maker"), product: val("f-product"), color: val("f-color"), size: val("f-size"), url: urlv,
+      imageId: base.state.imageId, unitCost: val("f-cost").replace(/[$,]/g, ""), unit: unitSel.value, qty: val("f-qty").replace(/,/g, ""),
+      status: stSel.value, supplier: val("f-supplier"), notes: val("f-notes"), updatedAt: new Date().toISOString()
+    };
+    if (veOn.checked) {
+      const vu = val("v-url");
+      if (vu && !safeUrl(vu)) { toast("Alternate links need to start with https://"); $("v-url").focus(); return; }
+      out.ve = { name: val("v-name"), manufacturer: val("v-maker"), product: val("v-product"), url: vu, imageId: alt.state.imageId,
+        unitCost: val("v-cost").replace(/[$,]/g, ""), status: veSt.value, notes: val("v-notes"), source: v.source || "" };
+    }
+    saveBtn.disabled = true;
+    const ok = await saveDoc(isNew ? db.collection("finishes").doc().id : f.id, out, isNew ? "Finish added" : "Saved");
+    saveBtn.disabled = false;
+    if (ok) closeDrawer();
+  }
+}
+
+function openProject(p) {
+  const isNew = !p;
+  const role = h("select", { id: "p-role", class: "input" }, h("option", { value: "active", text: "Active project" }), h("option", { value: "comp", text: "Comp (past project)" }));
+  role.value = p?.role || "active";
+  const body = h("form", { id: "proj-form", style: "display:contents", onsubmit: e => { e.preventDefault(); save(); } },
+    fld("p-name", "Project name", inp("p-name", p?.name, { required: true })),
+    h("div", { class: "row2" }, fld("p-role", "Role", role), fld("p-year", "Year delivered", inp("p-year", p?.year, { inputmode: "numeric" }))),
+    fld("p-loc", "Location", inp("p-loc", p?.location)),
+    h("div", { class: "row2" }, fld("p-units", "Apartment units", inp("p-units", p?.units, { inputmode: "numeric" })), fld("p-sf", "Gross SF", inp("p-sf", p?.sf, { inputmode: "numeric" }))),
+    h("fieldset", null, h("legend", { text: "Trade budgets ($)" }),
+      h("div", { class: "row2" }, TRADES.map(([k, label]) => fld("t-" + k, label, inp("t-" + k, p?.trades?.[k], { inputmode: "decimal", placeholder: "0" })))),
+      fld("p-contract", "GC contract ($)", inp("p-contract", p?.contract, { inputmode: "decimal", placeholder: "0" }))));
+  const saveBtn = h("button", { class: "btn primary", type: "submit", form: "proj-form", text: isNew ? "Add project" : "Save" });
+  let armed = false;
+  const del = isNew || projFinishes(p.id).length ? h("span", { class: "muted", text: isNew ? "" : "Delete its finishes to remove a project." }) : h("button", { class: "btn danger", type: "button", text: "Delete", onclick: async () => {
+    if (!armed) { armed = true; del.textContent = "Confirm delete"; return; }
+    try { await db.collection("projects").doc(p.id).delete(); closeDrawer(); toast("Project deleted"); } catch (e) { writeFailed(e); }
+  } });
+  drawer(isNew ? "New project" : `Edit ${p.name}`, body, [del, h("span", { class: "grow" }), h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: closeDrawer }), saveBtn]);
+  async function save() {
+    const val = id => ($(id)?.value ?? "").trim();
+    if (!val("p-name")) { $("p-name").focus(); return; }
+    const trades = {};
+    for (const [k] of TRADES) { const v = val("t-" + k).replace(/[$,]/g, ""); if (v) trades[k] = v; }
+    const out = { ...(p ? strip(p) : {}), name: val("p-name"), role: role.value, year: val("p-year"), location: val("p-loc"), units: val("p-units").replace(/,/g, ""), sf: val("p-sf").replace(/,/g, ""), trades, contract: val("p-contract").replace(/[$,]/g, "") };
+    delete out.example;
+    const ref = isNew ? db.collection("projects").doc() : db.collection("projects").doc(p.id);
+    saveBtn.disabled = true;
+    try { await ref.set(out); closeDrawer(); S.projectId = ref.id; store("project", ref.id); toast(isNew ? "Project added" : "Saved"); renderAll(); }
+    catch (e) { writeFailed(e); } finally { saveBtn.disabled = false; }
+  }
+}
+
+/* ---------- Excel export ---------- */
+function sheetName(s, used) {
+  let n = String(s || "Sheet").replace(/[\[\]:*?\/\\]/g, " ").slice(0, 28).trim() || "Sheet";
+  let k = n, i = 2; while (used.has(k)) k = `${n} ${i++}`; used.add(k); return k;
+}
+function buildWorkbook() {
+  const X = window.XLSX; const wb = X.utils.book_new(); const used = new Set();
+  const usd = '"$"#,##0.00', usd0 = '"$"#,##0';
+  const fmtCols = (ws, cols, z) => { const r = X.utils.decode_range(ws["!ref"]); for (let R = 1; R <= r.e.r; R++) for (const C of cols) { const c = ws[X.utils.encode_cell({ r: R, c: C })]; if (c && c.t === "n") c.z = z; } };
+  const linkCol = (ws, C) => { const r = X.utils.decode_range(ws["!ref"]); for (let R = 1; R <= r.e.r; R++) { const c = ws[X.utils.encode_cell({ r: R, c: C })]; if (c && safeUrl(c.v)) c.l = { Target: c.v }; } };
+  const nOrBlank = v => has(v) ? num(v) : "";
+
+  const sum = [["Project", "Role", "Location", "Year", "Units", "Gross SF", "Products", "Interior finish trades", "Finish trades per unit"]];
+  for (const p of sortedProjects()) { const tt = tradeTotals(p); sum.push([p.name, p.role === "comp" ? "Comp" : "Upcoming", p.location || "", p.year || "", nOrBlank(p.units), nOrBlank(p.sf), projFinishes(p.id).length, tt.finish || "", perUnit(p, tt.finish) || ""]); }
+  const ws0 = X.utils.aoa_to_sheet(sum); fmtCols(ws0, [7, 8], usd0); ws0["!cols"] = [{ wch: 20 }, { wch: 10 }, { wch: 32 }, { wch: 6 }, { wch: 7 }, { wch: 10 }, { wch: 9 }, { wch: 20 }, { wch: 20 }];
+  X.utils.book_append_sheet(wb, ws0, sheetName("Summary", used));
+
+  const hdr = ["Code", "Area", "Category", "Application", "Item", "Manufacturer", "Product / model", "Color / finish", "Size", "Qty", "Unit", "Product link", "Source / notes"];
+  for (const p of sortedProjects()) {
+    const list = projFinishes(p.id).sort((a, b) => (ZONES.findIndex(z => z[0] === zoneOf(a)) - ZONES.findIndex(z => z[0] === zoneOf(b))) || (CAT_ORDER[a.category] ?? 99) - (CAT_ORDER[b.category] ?? 99) || natCmp(a.code, b.code));
+    if (!list.length) continue;
+    const rows = [hdr];
+    for (const f of list) rows.push([f.code || "", (ZONES.find(z => z[0] === zoneOf(f)) || [, ""])[1], CAT[f.category] || "", f.application || "", f.name || "", f.manufacturer || "", f.product || "", f.color || "", f.size || "", nOrBlank(f.qty), f.unit || "", f.url || "", f.notes || ""]);
+    const ws = X.utils.aoa_to_sheet(rows);
+    linkCol(ws, 11);
+    ws["!cols"] = [7, 20, 16, 24, 28, 18, 22, 18, 12, 8, 6, 40, 50].map(w => ({ wch: w }));
+    ws["!autofilter"] = { ref: ws["!ref"] };
+    X.utils.book_append_sheet(wb, ws, sheetName(p.name, used));
+  }
+
+  const cols = sortedProjects().reverse();
+  const cmp = [["Area", "Category", "Line item", ...cols.flatMap(p => [`${p.name} product`, `${p.name} link`])]];
+  const rows = new Map();
+  for (const f of finishes) { const k = rowKey(f); if (!rows.has(k)) rows.set(k, { zone: zoneOf(f), cat: f.category, label: f.application || f.name || "", cells: {} }); (rows.get(k).cells[f.projectId] ||= f); }
+  [...rows.values()].sort((a, b) => (CAT_ORDER[a.cat] ?? 99) - (CAT_ORDER[b.cat] ?? 99) || natCmp(a.label, b.label)).forEach(r => {
+    cmp.push([(ZONES.find(z => z[0] === r.zone) || [, ""])[1], CAT[r.cat] || "", r.label, ...cols.flatMap(p => { const f = r.cells[p.id]; return f ? [[f.manufacturer, f.name, f.product].filter(has).join(" "), f.url || ""] : ["", ""]; })]);
+  });
+  const wsC = X.utils.aoa_to_sheet(cmp); cols.forEach((_, i) => linkCol(wsC, 4 + i * 2));
+  wsC["!cols"] = [{ wch: 20 }, { wch: 16 }, { wch: 26 }, ...cols.flatMap(() => [{ wch: 36 }, { wch: 40 }])];
+  X.utils.book_append_sheet(wb, wsC, sheetName("Compare", used));
+  const tcols = sortedProjects().reverse().filter(p => TRADES.some(([k]) => hasTrade(p, k)));
+  const tr = [["Trade", ...tcols.flatMap(p => [`${p.name} $`, `${p.name} $/unit`, `${p.name} scope`])]];
+  for (const [k, label] of TRADES) tr.push([label, ...tcols.flatMap(p => [tradeAmt(p, k) || "", perUnit(p, tradeAmt(p, k)) || "", p.tradeNotes?.[k] || ""])]);
+  tr.push(["Interior finish trades", ...tcols.flatMap(p => [tradeTotals(p).finish || "", perUnit(p, tradeTotals(p).finish) || "", ""])]);
+  const wsT = X.utils.aoa_to_sheet(tr); fmtCols(wsT, tcols.flatMap((_, i) => [1 + i * 3, 2 + i * 3]), usd0);
+  wsT["!cols"] = [{ wch: 28 }, ...tcols.flatMap(() => [{ wch: 14 }, { wch: 12 }, { wch: 40 }])];
+  X.utils.book_append_sheet(wb, wsT, sheetName("Trade budgets", used));
+  return X.write(wb, { bookType: "xlsx", type: "array" });
+}
+function buildCSV() {
+  const esc = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const out = [["Project", "Code", "Category", "Area", "Item", "Manufacturer", "Product", "Unit", "Unit cost", "Qty", "Extended", "VE item", "VE unit cost", "VE savings", "VE status", "Link"]];
+  for (const f of finishes) out.push([proj(f.projectId)?.name, f.code, CAT[f.category], f.application, f.name, f.manufacturer, f.product, f.unit, f.unitCost, f.qty, ext(f), f.ve?.name, f.ve?.unitCost, hasVE(f) ? savings(f) : "", f.ve?.status, f.url]);
+  return out.map(r => r.map(esc).join(",")).join("\n");
+}
+async function exportXlsx() {
+  if (!downloads) return;
+  const stamp = new Date().toISOString().slice(0, 10);
+  try {
+    if (window.XLSX) await downloads.save({ filename: `Finish Spec Book ${stamp}.xlsx`, data: new Blob([buildWorkbook()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) });
+    else await downloads.save({ filename: `Finish Spec Book ${stamp}.csv`, data: buildCSV() });
+  } catch (e) { if (e?.code !== "cancelled" && e?.code !== "declined") toast("The file wasn't saved."); }
+}
+
+/* ---------- wiring ---------- */
+function setView(v) { S.view = ["book", "compare"].includes(v) ? v : "book"; renderAll(); }
+window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
+$("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(); });
+$("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
+function renderZones() {
+  const box = $("zones"); box.replaceChildren();
+  const pool = S.view === "compare" ? finishes : scoped();
+  for (const [k, label] of ZONES) {
+    const n = k === "all" ? pool.length : pool.filter(f => zoneOf(f) === k).length;
+    if (!n && k !== "all" && k !== S.zone) continue;
+    box.append(h("button", { class: "chip-btn", "aria-pressed": String(S.zone === k), onclick: () => { S.zone = k; store("zone", k); renderAll(); } },
+      h("b", { text: label }), h("span", { class: "muted", text: String(n) })));
+  }
+}
+$("btn-add").addEventListener("click", () => openFinish(null));
+$("btn-project").addEventListener("click", () => openProject(null));
+$("btn-export").addEventListener("click", exportXlsx);
+
+renderCatFilter();
+S.view = ["book", "compare"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "book";
+S.projectId = recall("project");
+S.diffOnly = recall("diffOnly") === "1";
+renderAll();
+
+(async function boot() {
+  if (!window.claude?.use) { offline = true; loadedF = true; renderAll(); return; }
+  const [d, u, a, dl] = await Promise.all(["db", "user", "assets", "downloads"].map(n => window.claude.use(n).catch(() => null)));
+  db = d; assets = a; downloads = dl;
+  if (!db) { offline = true; loadedF = true; renderAll(); return; }
+  const can = u ? await u.can("data.write") : null;
+  canWrite = false; // view-only for now; data is maintained by Claude
+  const slow = setTimeout(() => { renderNotes.slow = true; renderNotes(); }, 10000);
+  db.collection("projects").onSnapshot(snap => {
+    projects = snap.docs.map(x => ({ id: x.id, ...x.data() }));
+    loadedP = loadedP || !snap.metadata.fromCache; renderAll();
+  }, () => { loadedP = true; renderAll(); });
+  db.doc("meta/lines").onSnapshot(snap => {
+    lineMap = snap.exists ? snap.data() : null; applyLines(); renderAll();
+  }, () => {});
+  db.collection("finishes").onSnapshot(snap => {
+    rawFinishes = snap.docs.map(x => ({ id: x.id, ...x.data() })); applyLines();
+    if (!snap.metadata.fromCache) { loadedF = true; clearTimeout(slow); renderNotes.slow = false; }
+    else if (finishes.length) loadedF = true;
+    renderAll();
+  }, () => { loadedF = true; clearTimeout(slow); renderAll(); });
+})();
+</script>
