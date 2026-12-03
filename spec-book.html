@@ -175,7 +175,6 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 <div class="wrap">
   <div class="toolbar">
     <div id="zones" class="seg" role="group" aria-label="Area"></div>
-    <label class="switch"><input id="diffonly" type="checkbox"><span class="track" aria-hidden="true"></span>Differences only</label>
     <span class="grow"></span>
     <input id="q" class="input search" type="search" placeholder="Search" aria-label="Search products, makers, line items">
     <select id="catf" class="input" aria-label="Filter by category"></select>
@@ -239,7 +238,7 @@ const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
 /* ---------- state + data ---------- */
-const S = { q: "", cat: "all", zone: recall("zone") || "all", diffOnly: recall("diffOnly") === "1" };
+const S = { q: "", cat: "all", zone: recall("zone") || "all" };
 let projects = [], rawFinishes = [], finishes = [], lineMap = null, standards = {};
 let loaded = false, offline = false, downloads = null;
 function applyLines() {
@@ -355,8 +354,8 @@ function renderMain() {
   const m = $("main"); m.replaceChildren();
   if (!finishes.length) { m.append(h("div", { class: "empty", text: loaded || offline ? "No data in this view." : "Loading the spec book..." })); return; }
   const cols = columns(), all = buildRows(matches);
-  const list = S.diffOnly ? all.filter(r => r.state !== "same") : all;
-  if (!list.length) m.append(h("div", { class: "empty", text: S.diffOnly && all.length ? "Every line item here uses the same product on every project." : "No line items match this search." }));
+  const list = all;
+  if (!list.length) m.append(h("div", { class: "empty", text: "No line items match this search." }));
   else {
     const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` },
       h("div", { class: "vs-head" }, h("b", { text: "Line Item" }), h("b", { class: "stdh", text: "Inlet Standard" }), cols.map(p => h("b", { text: p.name }))));
@@ -434,8 +433,6 @@ $("catf").append(h("option", { value: "all", text: "All categories" }), ...CATS.
 $("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(); });
 $("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
 $("btn-export").addEventListener("click", exportXlsx);
-$("diffonly").checked = S.diffOnly;
-$("diffonly").addEventListener("change", e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); });
 try { new ResizeObserver(([e]) => document.documentElement.style.setProperty("--hdr-h", Math.ceil(e.target.offsetHeight) + "px")).observe($("top")); } catch (e) {}
 renderAll();
 
