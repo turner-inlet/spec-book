@@ -113,7 +113,7 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .vs-std.none { background: transparent; border-style: dashed; color: var(--faint); }
 .vs-std .st { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
 .vs-std .st.ok { color: var(--save); }
-.vs-none { grid-row: 1 / span 7; align-self: start; font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
+.vs-none { grid-row: 1 / span 8; align-self: start; font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
 .vs-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: subgrid; column-gap: 12px; row-gap: 0; align-items: start; font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
 .vs-photo { grid-column: 1; grid-row: 1 / span 5; position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
 .vs-photo img { width: 100%; height: 100%; object-fit: contain; }
@@ -121,13 +121,41 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .62rem; padding: 3px 6px; }
 .vs-item > :not(.vs-photo) { grid-column: 2; min-width: 0; }
 .vs-item .ttl { font-size: .86rem; line-height: 1.3; font-weight: 600; padding-bottom: 8px; }
-.kvr { margin: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
+.kvr { margin: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
 .kvr dt { color: var(--faint); }
 .kvr dd { margin: 0; color: var(--ink); }
 .kvr dd.ns { color: var(--faint); font-style: italic; }
 .vs-item .flag { margin: 0; padding-top: 5px; font-size: .74rem; font-weight: 500; }
-.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
-.foot .link { font-size: .76rem; }
+.foot { display: grid; grid-template-rows: auto auto; row-gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); min-width: 0; }
+.foot .srow { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.foot .flabel { flex: none; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
+.foot .src { flex: none; white-space: nowrap; line-height: 1.35; }
+.foot .sbox { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.foot .srev { font-size: .7rem; font-weight: 600; white-space: nowrap; color: var(--accent-ink); text-decoration: none; }
+.foot a.srev:hover { text-decoration: underline; }
+.foot span.srev { color: var(--muted); }
+.foot .src.none { visibility: hidden; }
+.foot .frow { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; min-height: 1.3em; overflow: hidden; }
+.foot .link { font-size: .76rem; white-space: nowrap; }
+.foot { grid-template-rows: auto auto auto !important; }
+.pref { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--muted); cursor: pointer; width: fit-content; margin-top: 4px; padding: 4px 11px 4px 8px; border: 1px dashed var(--border); border-radius: 999px; transition: color .15s, border-color .15s, background .15s, transform .15s; }
+.pref input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pref .star { font-size: .95rem; line-height: 1; display: inline-block; transition: transform .2s; }
+.pref:hover { color: var(--accent-ink); border-color: var(--accent); border-style: solid; }
+.pref:hover .star { transform: rotate(-15deg) scale(1.2); }
+.pref:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pref.on { color: #fff; background: linear-gradient(135deg, var(--accent-ink), var(--accent)); border: 1px solid transparent; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pref.on .star { color: #ffd54a; }
+.pref.pop .star { animation: starpop .5s ease-out; }
+.pref.pop { animation: pillpop .35s ease-out; }
+@keyframes starpop { 0% { transform: scale(.4) rotate(-90deg); } 60% { transform: scale(1.5) rotate(15deg); } 100% { transform: none; } }
+@keyframes pillpop { 0% { transform: scale(.94); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+.vs-item.is-pref { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), var(--shadow); }
+@media (prefers-reduced-motion: reduce) { .pref, .pref .star { transition: none; animation: none !important; } }
+.pref:has(input:disabled) { cursor: default; opacity: .6; }
+.std-pref { display: flex; flex-direction: column; gap: 1px; }
+.std-tx p + .std-pref { margin-top: 4px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); }
+.std-pref-k { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
 @media (max-width: 760px) {
   .vs-head { display: none; }
   .vs-row { grid-template-columns: 1fr; grid-template-rows: none !important; row-gap: 12px; }
@@ -163,14 +191,12 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
       <h1>Inlet Finish Standards</h1>
     </div>
     <div class="hdr-actions"><button id="btn-export" class="btn" hidden>Export to Excel</button></div>
-    <p class="sub">Our standard for each line item, then what each project actually installed, side by side.</p>
   </div>
 </header>
 
 <div class="wrap">
   <div class="toolbar">
     <div id="zones" class="seg" role="group" aria-label="Area"></div>
-    <label class="switch"><input id="diffonly" type="checkbox"><span class="track" aria-hidden="true"></span>Differences only</label>
     <span class="grow"></span>
     <input id="q" class="input search" type="search" placeholder="Search" aria-label="Search products, makers, line items">
     <select id="catf" class="input" aria-label="Filter by category"></select>
@@ -229,14 +255,14 @@ const ZONES = [["all", "All areas"], ["unit", "Units"], ["clubhouse", "Clubhouse
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
-const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed, style per drawings", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Design drawings", "--warn"], contract: ["Contract", "--na"] };
+const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker per closeout", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--info"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
 /* ---------- state + data ---------- */
-const S = { q: "", cat: "all", zone: recall("zone") || "all", diffOnly: recall("diffOnly") === "1" };
+const S = { q: "", cat: "all", zone: recall("zone") || "all" };
 let projects = [], rawFinishes = [], finishes = [], lineMap = null, standards = {};
-let loaded = false, offline = false, downloads = null;
+let loaded = false, offline = false, downloads = null, dbRef = null;
 function applyLines() {
   const flds = lineMap?.fields || [], map = lineMap?.map || {};
   finishes = rawFinishes.map(f => { const v = map[f.id]; if (!v) return f; const o = { ...f }; flds.forEach((k, i) => o[k] = v[i]); return o; });
@@ -270,7 +296,7 @@ function matches(f) {
   if (S.cat !== "all" && f.category !== S.cat) return false;
   if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
   if (!S.q) return true;
-  const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.application, f.line, f.size, f.notes, CAT[f.category]].join(" ").toLowerCase();
+  const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.subcontractor, f.application, f.line, f.size, f.notes, CAT[f.category]].join(" ").toLowerCase();
   return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
 }
 
@@ -287,11 +313,12 @@ function buildRows(filter) {
   // Products that differ by unit type read studio, 1BR, 2BR, 3BR; others keep their order after those.
   for (const r of rows.values()) for (const k in r.cells) r.cells[k] = r.cells[k].map((f, i) => [unitRank(f), i, f]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
   const list = [...rows.values()].sort((a, b) => zoneIdx(a.zone) - zoneIdx(b.zone) || a.sort - b.sort || natCmp(a.label, b.label));
-  list.forEach(r => { r.state = matchState(r.cells); r.std = standards[r.key] && has(standards[r.key].text) ? standards[r.key] : null; });
+  list.forEach(r => { r.state = matchState(r.cells); const sd = standards[r.key]; r.pref = sd?.preferred ? Object.values(r.cells).flat().find(f => f.id === sd.preferred) || null : null; r.std = sd && (has(sd.text) || r.pref) ? sd : null; });
   return list;
 }
 const stdStatus = sd => sd ? (sd.status === "approved" ? "Approved" : "Draft") : "";
-const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
+const isRoot = u => { try { const x = new URL(u); return /^\/?(en(-us)?\/?)?$/i.test(x.pathname) && !x.search; } catch { return false; } };
+const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size], ["Installer", f.subcontractor]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
 
 /* ---------- render ---------- */
 function renderZones() {
@@ -309,6 +336,7 @@ function renderNotes() {
 /* Representative photo for the standard: an explicit pick (std.photo = finish id) wins,
    else the best photo in the row (no caveat note, installed before drawings). */
 function stdPhoto(r) {
+  if (r.pref) return imgSrc(r.pref.imageId) ? r.pref : null; // never show another product's photo under a preferred pick
   const fs = Object.values(r.cells).flat().filter(f => imgSrc(f.imageId));
   if (r.std?.photo) { const f = finishes.find(x => x.id === r.std.photo); if (f && imgSrc(f.imageId)) return f; }
   const score = f => (has(f.photoNote) ? 0 : 2) + (f.basis === "installed" ? 1 : 0);
@@ -316,16 +344,39 @@ function stdPhoto(r) {
 }
 function stdCell(r) {
   if (!r.std) return h("div", { class: "vs-std none", "data-p": "Inlet Standard" }, h("p", { text: "No standard yet" }));
-  const ok = r.std.status === "approved", f = stdPhoto(r);
+  const f = stdPhoto(r), pf = r.pref;
+  const prefLine = pf ? h("div", { class: "std-pref" },
+    h("span", { class: "std-pref-k", text: "Preferred example" }),
+    h("b", { text: [pf.manufacturer, pf.product].filter(has).join(" ") || tc(pf.name || "") }),
+    has(pf.color) ? h("span", { text: pf.color }) : null,
+    h("span", { class: "muted", text: "As installed at " + (projName(pf.projectId) || "") })) : null;
   return h("div", { class: "vs-std" + (f ? " withph" : ""), "data-p": "Inlet Standard" },
     f ? h("figure", { class: "std-ph" },
       h("div", { class: "vs-photo zoom", role: "button", tabindex: "0", "aria-label": "Enlarge photo", onclick: () => lightbox(f), onkeydown: e => { if (e.key === "Enter") lightbox(f); } },
         h("img", { src: imgSrc(f.imageId), alt: "", loading: "lazy" })),
-      h("figcaption", { text: "Example: " + (projName(f.projectId) || "") })) : null,
-    h("div", { class: "std-tx" }, h("p", { text: r.std.text }), h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
+      h("figcaption", { text: (f === pf ? "Preferred: " : "Example: ") + (projName(f.projectId) || "") })) : null,
+    h("div", { class: "std-tx" }, has(r.std.text) ? h("p", { text: r.std.text }) : null, prefLine));
 }
-const SLOTS = 8; // title, maker, model, color, size, warning, footer, spacer
-function productCard(f, i) {
+function prefControl(f, r) {
+  if (!r) return null;
+  const on = r.pref?.id === f.id;
+  const input = h("input", { type: "radio", name: "pref-" + r.key, checked: on, disabled: !dbRef });
+  input.addEventListener("click", () => setPreferred(r.key, on ? "" : f.id));
+  return h("label", { class: "pref" + (on ? " on" : "") + (on && prefPop === f.id ? " pop" : ""), title: dbRef ? (on ? "Click to clear" : "Make this the Inlet Standard example") : "Open on claude.ai to choose" }, input, h("span", { class: "star", "aria-hidden": "true", text: on ? "\u2605" : "\u2606" }), h("span", { text: on ? "Preferred" : "Make preferred" }));
+}
+let prefSaving = false, prefPop = "";
+async function setPreferred(key, id) {
+  if (!dbRef || prefSaving) return;
+  const prev = standards[key];
+  standards = { ...standards, [key]: { ...(prev || { status: "draft", text: "" }), preferred: id } };
+  prefPop = id; renderMain(); prefPop = "";
+  prefSaving = true;
+  try { await dbRef.doc("meta/standards").update({ items: { [key]: { preferred: id, ...(prev ? {} : { status: "draft", text: "" }) } } }); }
+  catch (e) { standards = { ...standards, [key]: prev }; if (!prev) delete standards[key]; renderMain(); toast("Your pick wasn't saved. You may not have edit access."); }
+  finally { prefSaving = false; }
+}
+const SLOTS = 9; // title, maker, model, color, size, installer, warning, footer, spacer
+function productCard(f, i, r) {
   const url = safeUrl(f.url), src = imgSrc(f.imageId), psrc = safeUrl(f.imageSource);
   const open = src ? () => lightbox(f) : null;
   const photo = h("div", { class: "vs-photo" + (src ? " zoom" : ""), role: src ? "button" : null, tabindex: src ? "0" : null, "aria-label": src ? "Enlarge photo" : null,
@@ -334,22 +385,29 @@ function productCard(f, i) {
     src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null);
   const b = BASIS[f.basis];
   const kv = (k, v) => h("dl", { class: "kvr" }, h("dt", { text: k }), has(v) ? h("dd", { text: v }) : h("dd", { class: "ns", text: "Not stated" }));
+  const btip = f.basis === "brand" ? "Maker confirmed by closeout documents; model and finish per construction drawings" : (b ? b[0] : "");
+  const surl = safeUrl(f.sourceUrl), rev = has(f.basisRev) ? f.basisRev : "";
+  const badge = !b ? null : h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0], title: btip });
+  const revEl = !b ? null : surl ? h("a", { class: "srev", href: surl, target: "_blank", rel: "noopener", text: (rev || "Open") + " \u2197", title: "Open source document" })
+    : rev ? h("span", { class: "srev", text: rev }) : null;
   const links = [
-    b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0] }) : null,
-    url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
+    url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: isRoot(url) ? "Maker site ↗" : "Product page ↗" }) : null,
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
-  return h("div", { class: "vs-item", style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
+  return h("div", { class: "vs-item" + (r?.pref?.id === f.id ? " is-pref" : ""), style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
     h("b", { class: "ttl", text: tc(f.name || f.product || "Unnamed") }),
-    kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size),
+    kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size), kv("Installer", f.subcontractor),
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
-    links.length ? h("div", { class: "foot" }, links) : h("div"));
+    h("div", { class: "foot" },
+      h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), h("div", { class: "sbox" }, badge || h("span", { class: "src none", text: "-" }), revEl)),
+      h("div", { class: "frow" }, ...links),
+      prefControl(f, r)));
 }
 function renderMain() {
   const m = $("main"); m.replaceChildren();
   if (!finishes.length) { m.append(h("div", { class: "empty", text: loaded || offline ? "No data in this view." : "Loading the spec book..." })); return; }
   const cols = columns(), all = buildRows(matches);
-  const list = S.diffOnly ? all.filter(r => r.state !== "same") : all;
-  if (!list.length) m.append(h("div", { class: "empty", text: S.diffOnly && all.length ? "Every line item here uses the same product on every project." : "No line items match this search." }));
+  const list = all;
+  if (!list.length) m.append(h("div", { class: "empty", text: "No line items match this search." }));
   else {
     const grid = h("div", { class: "vs", style: `--ncol: ${cols.length}` },
       h("div", { class: "vs-head" }, h("b", { text: "Line Item" }), h("b", { class: "stdh", text: "Inlet Standard" }), cols.map(p => h("b", { text: p.name }))));
@@ -361,7 +419,7 @@ function renderMain() {
       grid.append(h("div", { class: "vs-row", style: `grid-template-rows: ${Array(n).fill("auto ".repeat(SLOTS - 1) + "10px").join(" ")} minmax(0, 1fr)` },
         h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "cat", text: CAT[r.cat] || "" }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })),
         stdCell(r),
-        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map(productCard) : h("div", { class: "vs-none", text: "Not documented" })); })));
+        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map((f, i) => productCard(f, i, r)) : h("div", { class: "vs-none", text: "Not documented" })); })));
     }
     m.append(grid);
   }
@@ -383,38 +441,37 @@ function lightbox(f) {
   document.body.append(box);
 }
 
-/* ---------- export: the same table as the page ---------- */
-const LINK0 = 6; // first project link column in the export table
+/* ---------- export: the Inlet Standard only ---------- */
+const XHEAD = ["Area", "Category", "Line item", "Inlet Standard", "Maker", "Model", "Color", "Size", "Link"];
 function exportTable() {
-  const cols = columns();
-  const out = [["Area", "Category", "Line item", "Inlet Standard", "Standard status", "Match", ...cols.flatMap(p => [`${p.name} product`, `${p.name} link`])]];
-  for (const r of buildRows(null)) out.push([zoneName(r.zone), CAT[r.cat] || "", tc(r.label), r.std?.text || "", stdStatus(r.std), MATCH[r.state][0],
-    ...cols.flatMap(p => { const fs = r.cells[p.id] || []; return [fs.map(productText).join("\n"), fs.map(f => safeUrl(f.url)).filter(Boolean).join("\n")]; })]);
-  return { out, cols };
+  const out = [XHEAD];
+  for (const r of buildRows(null)) {
+    const p = r.pref || {};
+    out.push([zoneName(r.zone), CAT[r.cat] || "", tc(r.label), r.std?.text || "", p.manufacturer || "", p.product || "", p.color || "", p.size || "", safeUrl(p.url) || ""]);
+  }
+  return out;
 }
 function buildWorkbook() {
   const X = window.XLSX, wb = X.utils.book_new();
-  const { out, cols } = exportTable();
+  const out = exportTable(), L = XHEAD.length - 1;
   const ws = X.utils.aoa_to_sheet(out);
-  for (let R = 1; R < out.length; R++) cols.forEach((_, i) => {
-    const c = ws[X.utils.encode_cell({ r: R, c: LINK0 + 1 + i * 2 })];
-    if (c && safeUrl(c.v) && !String(c.v).includes("\n")) c.l = { Target: c.v };
-  });
-  ws["!cols"] = [{ wch: 16 }, { wch: 16 }, { wch: 24 }, { wch: 50 }, { wch: 10 }, { wch: 18 }, ...cols.flatMap(() => [{ wch: 48 }, { wch: 40 }])];
+  for (let R = 1; R < out.length; R++) { const c = ws[X.utils.encode_cell({ r: R, c: L })]; if (c && safeUrl(c.v)) c.l = { Target: c.v }; }
+  ws["!cols"] = [{ wch: 14 }, { wch: 16 }, { wch: 26 }, { wch: 60 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 12 }, { wch: 36 }];
   ws["!autofilter"] = { ref: ws["!ref"] };
-  X.utils.book_append_sheet(wb, ws, "Finish Standards");
+  ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+  X.utils.book_append_sheet(wb, ws, "Inlet Standard");
   return X.write(wb, { bookType: "xlsx", type: "array" });
 }
 function buildCSV() {
   const esc = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return exportTable().out.map(r => r.map(esc).join(",")).join("\n");
+  return exportTable().map(r => r.map(esc).join(",")).join("\n");
 }
 async function exportXlsx() {
   if (!downloads) return;
   const stamp = new Date().toISOString().slice(0, 10);
   try {
-    if (window.XLSX) await downloads.save({ filename: `Inlet Finish Standards ${stamp}.xlsx`, data: new Blob([buildWorkbook()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) });
-    else await downloads.save({ filename: `Inlet Finish Standards ${stamp}.csv`, data: buildCSV() });
+    if (window.XLSX) await downloads.save({ filename: `Inlet Standard ${stamp}.xlsx`, data: new Blob([buildWorkbook()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) });
+    else await downloads.save({ filename: `Inlet Standard ${stamp}.csv`, data: buildCSV() });
   } catch (e) { if (e?.code !== "cancelled" && e?.code !== "declined") toast("The file wasn't saved."); }
 }
 
@@ -427,15 +484,13 @@ $("catf").append(h("option", { value: "all", text: "All categories" }), ...CATS.
 $("q").addEventListener("input", e => { S.q = e.target.value.trim(); renderMain(); });
 $("catf").addEventListener("change", e => { S.cat = e.target.value; renderMain(); });
 $("btn-export").addEventListener("click", exportXlsx);
-$("diffonly").checked = S.diffOnly;
-$("diffonly").addEventListener("change", e => { S.diffOnly = e.target.checked; store("diffOnly", S.diffOnly ? "1" : ""); renderMain(); });
 try { new ResizeObserver(([e]) => document.documentElement.style.setProperty("--hdr-h", Math.ceil(e.target.offsetHeight) + "px")).observe($("top")); } catch (e) {}
 renderAll();
 
 (async function boot() {
   if (!window.claude?.use) { offline = true; renderAll(); return; }
   const [db, dl] = await Promise.all(["db", "downloads"].map(n => window.claude.use(n).catch(() => null)));
-  downloads = dl;
+  downloads = dl; dbRef = db;
   if (!db) { offline = true; renderAll(); return; }
   const slow = setTimeout(() => { renderNotes.slow = true; renderNotes(); }, 10000);
   db.collection("projects").onSnapshot(snap => { projects = snap.docs.map(x => ({ id: x.id, ...x.data() })); renderAll(); }, () => {});
