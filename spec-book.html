@@ -127,12 +127,14 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .kvr dd.ns { color: var(--faint); font-style: italic; }
 .vs-item .flag { margin: 0; padding-top: 5px; font-size: .74rem; font-weight: 500; }
 .foot { display: grid; grid-template-rows: auto auto; row-gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); min-width: 0; }
-.foot .srow { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px; min-width: 0; }
-.foot .flabel { flex: none; padding-top: 4px; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
-.foot .src { min-width: 0; max-width: 100%; display: block; line-height: 1.35; }
+.foot .srow { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.foot .flabel { flex: none; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
+.foot .src { flex: none; white-space: nowrap; line-height: 1.35; }
+.foot .sbox { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.foot .srev { font-size: .7rem; font-weight: 600; white-space: nowrap; color: var(--accent-ink); text-decoration: none; }
+.foot a.srev:hover { text-decoration: underline; }
+.foot span.srev { color: var(--muted); }
 .foot .src.none { visibility: hidden; }
-.foot a.srclink { text-decoration: none; cursor: pointer; }
-.foot a.srclink:hover { text-decoration: underline; }
 .foot .frow { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; min-height: 1.3em; overflow: hidden; }
 .foot .link { font-size: .76rem; white-space: nowrap; }
 .foot { grid-template-rows: auto auto auto !important; }
@@ -254,7 +256,7 @@ const ZONES = [["all", "All areas"], ["unit", "Units"], ["clubhouse", "Clubhouse
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
-const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
+const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker per closeout", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--info"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
@@ -383,13 +385,11 @@ function productCard(f, i, r) {
     src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null);
   const b = BASIS[f.basis];
   const kv = (k, v) => h("dl", { class: "kvr" }, h("dt", { text: k }), has(v) ? h("dd", { text: v }) : h("dd", { class: "ns", text: "Not stated" }));
-  // Non-breaking spaces keep "Rev 2 ↗" together so a long badge never strands the arrow on its own line.
-  const btxt = b ? b[0] + (has(f.basisRev) ? " ·\u00a0" + f.basisRev.replace(/ /g, "\u00a0") : "") : "";
-  const surl = safeUrl(f.sourceUrl);
-  const btip = f.basis === "brand" ? "Maker confirmed at closeout; style and color per construction drawings" : btxt;
-  const badge = !b ? null : surl
-    ? h("a", { class: "src srclink", href: surl, target: "_blank", rel: "noopener", style: `--sc: var(${b[1]})`, text: btxt + "\u00a0↗", title: btip + " (open source document)" })
-    : h("span", { class: "src", style: `--sc: var(${b[1]})`, text: btxt, title: btip });
+  const btip = f.basis === "brand" ? "Maker confirmed by closeout documents; model and finish per construction drawings" : (b ? b[0] : "");
+  const surl = safeUrl(f.sourceUrl), rev = has(f.basisRev) ? f.basisRev : "";
+  const badge = !b ? null : h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0], title: btip });
+  const revEl = !b ? null : surl ? h("a", { class: "srev", href: surl, target: "_blank", rel: "noopener", text: (rev || "Open") + " \u2197", title: "Open source document" })
+    : rev ? h("span", { class: "srev", text: rev }) : null;
   const links = [
     url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
@@ -398,7 +398,7 @@ function productCard(f, i, r) {
     kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size), kv("Installer", f.subcontractor),
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
     h("div", { class: "foot" },
-      h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), badge || h("span", { class: "src none", text: "-" })),
+      h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), h("div", { class: "sbox" }, badge || h("span", { class: "src none", text: "-" }), revEl)),
       h("div", { class: "frow" }, ...links),
       prefControl(f, r)));
 }
