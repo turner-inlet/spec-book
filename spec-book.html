@@ -126,9 +126,10 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .kvr dd { margin: 0; color: var(--ink); }
 .kvr dd.ns { color: var(--faint); font-style: italic; }
 .vs-item .flag { margin: 0; padding-top: 5px; font-size: .74rem; font-weight: 500; }
-.foot { display: grid; grid-template-rows: auto auto auto; row-gap: 5px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); min-width: 0; }
-.foot .flabel { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
-.foot .src { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4; }
+.foot { display: grid; grid-template-rows: auto auto; row-gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); min-width: 0; }
+.foot .srow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.foot .flabel { flex: none; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
+.foot .src { min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.4; }
 .foot .src.none { visibility: hidden; }
 .foot .frow { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; min-height: 1.3em; overflow: hidden; }
 .foot .link { font-size: .76rem; white-space: nowrap; }
@@ -347,8 +348,7 @@ function productCard(f, i) {
     kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size),
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
     h("div", { class: "foot" },
-      h("span", { class: "flabel", text: "Source" }),
-      badge || h("span", { class: "src none", text: "-" }),
+      h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), badge || h("span", { class: "src none", text: "-" })),
       h("div", { class: "frow" }, ...links)));
 }
 function renderMain() {
