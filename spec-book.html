@@ -233,7 +233,7 @@ const ZONES = [["all", "All areas"], ["unit", "Units"], ["clubhouse", "Clubhouse
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
-const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed, style per drawings", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Design drawings", "--warn"], contract: ["Contract", "--na"] };
+const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed, style per drawings", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--info"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
