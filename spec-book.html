@@ -135,6 +135,13 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .foot a.srclink:hover { text-decoration: underline; }
 .foot .frow { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; min-height: 1.3em; overflow: hidden; }
 .foot .link { font-size: .76rem; white-space: nowrap; }
+.foot { grid-template-rows: auto auto auto !important; }
+.pref { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--muted); cursor: pointer; width: fit-content; margin-top: 2px; }
+.pref input { margin: 0; accent-color: var(--accent-ink); cursor: pointer; }
+.pref.on { color: var(--accent-ink); }
+.pref:has(input:disabled) { cursor: default; opacity: .6; }
+.std-pref { display: flex; flex-direction: column; gap: 1px; }
+.std-pref-k { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
 @media (max-width: 760px) {
   .vs-head { display: none; }
   .vs-row { grid-template-columns: 1fr; grid-template-rows: none !important; row-gap: 12px; }
@@ -242,7 +249,7 @@ const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different
 /* ---------- state + data ---------- */
 const S = { q: "", cat: "all", zone: recall("zone") || "all" };
 let projects = [], rawFinishes = [], finishes = [], lineMap = null, standards = {};
-let loaded = false, offline = false, downloads = null;
+let loaded = false, offline = false, downloads = null, dbRef = null;
 function applyLines() {
   const flds = lineMap?.fields || [], map = lineMap?.map || {};
   finishes = rawFinishes.map(f => { const v = map[f.id]; if (!v) return f; const o = { ...f }; flds.forEach((k, i) => o[k] = v[i]); return o; });
@@ -293,7 +300,7 @@ function buildRows(filter) {
   // Products that differ by unit type read studio, 1BR, 2BR, 3BR; others keep their order after those.
   for (const r of rows.values()) for (const k in r.cells) r.cells[k] = r.cells[k].map((f, i) => [unitRank(f), i, f]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
   const list = [...rows.values()].sort((a, b) => zoneIdx(a.zone) - zoneIdx(b.zone) || a.sort - b.sort || natCmp(a.label, b.label));
-  list.forEach(r => { r.state = matchState(r.cells); r.std = standards[r.key] && has(standards[r.key].text) ? standards[r.key] : null; });
+  list.forEach(r => { r.state = matchState(r.cells); const sd = standards[r.key]; r.pref = sd?.preferred ? Object.values(r.cells).flat().find(f => f.id === sd.preferred) || null : null; r.std = sd && (has(sd.text) || r.pref) ? sd : null; });
   return list;
 }
 const stdStatus = sd => sd ? (sd.status === "approved" ? "Approved" : "Draft") : "";
@@ -315,6 +322,7 @@ function renderNotes() {
 /* Representative photo for the standard: an explicit pick (std.photo = finish id) wins,
    else the best photo in the row (no caveat note, installed before drawings). */
 function stdPhoto(r) {
+  if (r.pref && imgSrc(r.pref.imageId)) return r.pref;
   const fs = Object.values(r.cells).flat().filter(f => imgSrc(f.imageId));
   if (r.std?.photo) { const f = finishes.find(x => x.id === r.std.photo); if (f && imgSrc(f.imageId)) return f; }
   const score = f => (has(f.photoNote) ? 0 : 2) + (f.basis === "installed" ? 1 : 0);
@@ -322,16 +330,39 @@ function stdPhoto(r) {
 }
 function stdCell(r) {
   if (!r.std) return h("div", { class: "vs-std none", "data-p": "Inlet Standard" }, h("p", { text: "No standard yet" }));
-  const ok = r.std.status === "approved", f = stdPhoto(r);
+  const ok = r.std.status === "approved", f = stdPhoto(r), pf = r.pref;
+  const prefLine = pf ? h("div", { class: "std-pref" },
+    h("span", { class: "std-pref-k", text: "Preferred" }),
+    h("b", { text: [pf.manufacturer, pf.product].filter(has).join(" ") || tc(pf.name || "") }),
+    has(pf.color) ? h("span", { text: pf.color }) : null,
+    h("span", { class: "muted", text: "As installed at " + (projName(pf.projectId) || "") })) : null;
   return h("div", { class: "vs-std" + (f ? " withph" : ""), "data-p": "Inlet Standard" },
     f ? h("figure", { class: "std-ph" },
       h("div", { class: "vs-photo zoom", role: "button", tabindex: "0", "aria-label": "Enlarge photo", onclick: () => lightbox(f), onkeydown: e => { if (e.key === "Enter") lightbox(f); } },
         h("img", { src: imgSrc(f.imageId), alt: "", loading: "lazy" })),
-      h("figcaption", { text: "Example: " + (projName(f.projectId) || "") })) : null,
-    h("div", { class: "std-tx" }, h("p", { text: r.std.text }), h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
+      h("figcaption", { text: (f === pf ? "Preferred: " : "Example: ") + (projName(f.projectId) || "") })) : null,
+    h("div", { class: "std-tx" }, prefLine, has(r.std.text) ? h("p", { text: r.std.text }) : null, h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
+}
+function prefControl(f, r) {
+  if (!r) return null;
+  const on = r.pref?.id === f.id;
+  const input = h("input", { type: "radio", name: "pref-" + r.key, checked: on, disabled: !dbRef });
+  input.addEventListener("click", () => setPreferred(r.key, on ? "" : f.id));
+  return h("label", { class: "pref" + (on ? " on" : ""), title: dbRef ? (on ? "Click to clear" : "Make this the Inlet Standard example") : "Open on claude.ai to choose" }, input, h("span", { text: on ? "Preferred" : "Mark preferred" }));
+}
+let prefSaving = false;
+async function setPreferred(key, id) {
+  if (!dbRef || prefSaving) return;
+  const prev = standards[key];
+  standards = { ...standards, [key]: { ...(prev || { status: "draft", text: "" }), preferred: id } };
+  renderMain();
+  prefSaving = true;
+  try { await dbRef.doc("meta/standards").update({ items: { [key]: { preferred: id, ...(prev ? {} : { status: "draft", text: "" }) } } }); }
+  catch (e) { standards = { ...standards, [key]: prev }; if (!prev) delete standards[key]; renderMain(); toast("Your pick wasn't saved. You may not have edit access."); }
+  finally { prefSaving = false; }
 }
 const SLOTS = 9; // title, maker, model, color, size, installer, warning, footer, spacer
-function productCard(f, i) {
+function productCard(f, i, r) {
   const url = safeUrl(f.url), src = imgSrc(f.imageId), psrc = safeUrl(f.imageSource);
   const open = src ? () => lightbox(f) : null;
   const photo = h("div", { class: "vs-photo" + (src ? " zoom" : ""), role: src ? "button" : null, tabindex: src ? "0" : null, "aria-label": src ? "Enlarge photo" : null,
@@ -354,7 +385,8 @@ function productCard(f, i) {
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
     h("div", { class: "foot" },
       h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), badge || h("span", { class: "src none", text: "-" })),
-      h("div", { class: "frow" }, ...links)));
+      h("div", { class: "frow" }, ...links),
+      prefControl(f, r)));
 }
 function renderMain() {
   const m = $("main"); m.replaceChildren();
@@ -373,7 +405,7 @@ function renderMain() {
       grid.append(h("div", { class: "vs-row", style: `grid-template-rows: ${Array(n).fill("auto ".repeat(SLOTS - 1) + "10px").join(" ")} minmax(0, 1fr)` },
         h("div", { class: "vs-label" }, h("b", { text: tc(r.label) }), h("span", { class: "cat", text: CAT[r.cat] || "" }), h("span", { class: "src", style: `--sc: var(${mc})`, text: ml })),
         stdCell(r),
-        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map(productCard) : h("div", { class: "vs-none", text: "Not documented" })); })));
+        cols.map(p => { const fs = r.cells[p.id] || []; return h("div", { class: "vs-cell", "data-p": p.name }, fs.length ? fs.map((f, i) => productCard(f, i, r)) : h("div", { class: "vs-none", text: "Not documented" })); })));
     }
     m.append(grid);
   }
@@ -445,7 +477,7 @@ renderAll();
 (async function boot() {
   if (!window.claude?.use) { offline = true; renderAll(); return; }
   const [db, dl] = await Promise.all(["db", "downloads"].map(n => window.claude.use(n).catch(() => null)));
-  downloads = dl;
+  downloads = dl; dbRef = db;
   if (!db) { offline = true; renderAll(); return; }
   const slow = setTimeout(() => { renderNotes.slow = true; renderNotes(); }, 10000);
   db.collection("projects").onSnapshot(snap => { projects = snap.docs.map(x => ({ id: x.id, ...x.data() })); renderAll(); }, () => {});
