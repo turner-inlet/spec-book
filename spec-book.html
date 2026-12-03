@@ -338,7 +338,8 @@ function productCard(f, i) {
     src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null);
   const b = BASIS[f.basis];
   const kv = (k, v) => h("dl", { class: "kvr" }, h("dt", { text: k }), has(v) ? h("dd", { text: v }) : h("dd", { class: "ns", text: "Not stated" }));
-  const badge = b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: b[0], title: b[0] }) : null;
+  const btxt = b ? b[0] + (has(f.basisRev) ? " · " + f.basisRev : "") : "";
+  const badge = b ? h("span", { class: "src", style: `--sc: var(${b[1]})`, text: btxt, title: btxt }) : null;
   const links = [
     url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
