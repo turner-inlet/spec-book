@@ -127,8 +127,8 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .kvr dd.ns { color: var(--faint); font-style: italic; }
 .vs-item .flag { margin: 0; padding-top: 5px; font-size: .74rem; font-weight: 500; }
 .foot { display: grid; grid-template-rows: auto auto; row-gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); min-width: 0; }
-.foot .srow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
-.foot .flabel { flex: none; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
+.foot .srow { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.foot .flabel { flex: none; padding-top: 4px; font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); line-height: 1.2; }
 .foot .src { min-width: 0; max-width: 100%; display: block; line-height: 1.35; }
 .foot .src.none { visibility: hidden; }
 .foot a.srclink { text-decoration: none; cursor: pointer; }
@@ -136,11 +136,23 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .foot .frow { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-width: 0; min-height: 1.3em; overflow: hidden; }
 .foot .link { font-size: .76rem; white-space: nowrap; }
 .foot { grid-template-rows: auto auto auto !important; }
-.pref { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--muted); cursor: pointer; width: fit-content; margin-top: 2px; }
-.pref input { margin: 0; accent-color: var(--accent-ink); cursor: pointer; }
-.pref.on { color: var(--accent-ink); }
+.pref { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--muted); cursor: pointer; width: fit-content; margin-top: 4px; padding: 4px 11px 4px 8px; border: 1px dashed var(--border); border-radius: 999px; transition: color .15s, border-color .15s, background .15s, transform .15s; }
+.pref input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pref .star { font-size: .95rem; line-height: 1; display: inline-block; transition: transform .2s; }
+.pref:hover { color: var(--accent-ink); border-color: var(--accent); border-style: solid; }
+.pref:hover .star { transform: rotate(-15deg) scale(1.2); }
+.pref:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pref.on { color: #fff; background: linear-gradient(135deg, var(--accent-ink), var(--accent)); border: 1px solid transparent; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pref.on .star { color: #ffd54a; }
+.pref.pop .star { animation: starpop .5s ease-out; }
+.pref.pop { animation: pillpop .35s ease-out; }
+@keyframes starpop { 0% { transform: scale(.4) rotate(-90deg); } 60% { transform: scale(1.5) rotate(15deg); } 100% { transform: none; } }
+@keyframes pillpop { 0% { transform: scale(.94); } 60% { transform: scale(1.06); } 100% { transform: none; } }
+.vs-item.is-pref { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), var(--shadow); }
+@media (prefers-reduced-motion: reduce) { .pref, .pref .star { transition: none; animation: none !important; } }
 .pref:has(input:disabled) { cursor: default; opacity: .6; }
 .std-pref { display: flex; flex-direction: column; gap: 1px; }
+.std-tx p + .std-pref { margin-top: 4px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); }
 .std-pref-k { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); }
 @media (max-width: 760px) {
   .vs-head { display: none; }
@@ -242,7 +254,7 @@ const ZONES = [["all", "All areas"], ["unit", "Units"], ["clubhouse", "Clubhouse
 const zoneName = k => (ZONES.find(z => z[0] === k) || [, k])[1];
 const zoneIdx = k => ZONES.findIndex(z => z[0] === k);
 const zoneOf = f => f.zone || "unassigned";
-const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed, style per drawings", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
+const BASIS = { installed: ["Installed (closeout)", "--save"], brand: ["Maker confirmed", "--warn"], submittal: ["Approved submittal", "--warn"], design: ["Construction drawings", "--warn"], contract: ["Contract", "--na"] };
 const MATCH = { same: ["Same product", "--save"], maker: ["Same maker, different product", "--warn"], diff: ["Different", "--info"], unknown: ["Not enough detail", "--na"], only: ["Only one project", "--na"] };
 [BASIS, MATCH].forEach(o => Object.values(o).forEach(b => b[0] = tc(b[0])));
 
@@ -322,7 +334,7 @@ function renderNotes() {
 /* Representative photo for the standard: an explicit pick (std.photo = finish id) wins,
    else the best photo in the row (no caveat note, installed before drawings). */
 function stdPhoto(r) {
-  if (r.pref && imgSrc(r.pref.imageId)) return r.pref;
+  if (r.pref) return imgSrc(r.pref.imageId) ? r.pref : null; // never show another product's photo under a preferred pick
   const fs = Object.values(r.cells).flat().filter(f => imgSrc(f.imageId));
   if (r.std?.photo) { const f = finishes.find(x => x.id === r.std.photo); if (f && imgSrc(f.imageId)) return f; }
   const score = f => (has(f.photoNote) ? 0 : 2) + (f.basis === "installed" ? 1 : 0);
@@ -330,9 +342,9 @@ function stdPhoto(r) {
 }
 function stdCell(r) {
   if (!r.std) return h("div", { class: "vs-std none", "data-p": "Inlet Standard" }, h("p", { text: "No standard yet" }));
-  const ok = r.std.status === "approved", f = stdPhoto(r), pf = r.pref;
+  const f = stdPhoto(r), pf = r.pref;
   const prefLine = pf ? h("div", { class: "std-pref" },
-    h("span", { class: "std-pref-k", text: "Preferred" }),
+    h("span", { class: "std-pref-k", text: "Preferred example" }),
     h("b", { text: [pf.manufacturer, pf.product].filter(has).join(" ") || tc(pf.name || "") }),
     has(pf.color) ? h("span", { text: pf.color }) : null,
     h("span", { class: "muted", text: "As installed at " + (projName(pf.projectId) || "") })) : null;
@@ -341,21 +353,21 @@ function stdCell(r) {
       h("div", { class: "vs-photo zoom", role: "button", tabindex: "0", "aria-label": "Enlarge photo", onclick: () => lightbox(f), onkeydown: e => { if (e.key === "Enter") lightbox(f); } },
         h("img", { src: imgSrc(f.imageId), alt: "", loading: "lazy" })),
       h("figcaption", { text: (f === pf ? "Preferred: " : "Example: ") + (projName(f.projectId) || "") })) : null,
-    h("div", { class: "std-tx" }, prefLine, has(r.std.text) ? h("p", { text: r.std.text }) : null, h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
+    h("div", { class: "std-tx" }, has(r.std.text) ? h("p", { text: r.std.text }) : null, prefLine));
 }
 function prefControl(f, r) {
   if (!r) return null;
   const on = r.pref?.id === f.id;
   const input = h("input", { type: "radio", name: "pref-" + r.key, checked: on, disabled: !dbRef });
   input.addEventListener("click", () => setPreferred(r.key, on ? "" : f.id));
-  return h("label", { class: "pref" + (on ? " on" : ""), title: dbRef ? (on ? "Click to clear" : "Make this the Inlet Standard example") : "Open on claude.ai to choose" }, input, h("span", { text: on ? "Preferred" : "Mark preferred" }));
+  return h("label", { class: "pref" + (on ? " on" : "") + (on && prefPop === f.id ? " pop" : ""), title: dbRef ? (on ? "Click to clear" : "Make this the Inlet Standard example") : "Open on claude.ai to choose" }, input, h("span", { class: "star", "aria-hidden": "true", text: on ? "\u2605" : "\u2606" }), h("span", { text: on ? "Preferred" : "Make preferred" }));
 }
-let prefSaving = false;
+let prefSaving = false, prefPop = "";
 async function setPreferred(key, id) {
   if (!dbRef || prefSaving) return;
   const prev = standards[key];
   standards = { ...standards, [key]: { ...(prev || { status: "draft", text: "" }), preferred: id } };
-  renderMain();
+  prefPop = id; renderMain(); prefPop = "";
   prefSaving = true;
   try { await dbRef.doc("meta/standards").update({ items: { [key]: { preferred: id, ...(prev ? {} : { status: "draft", text: "" }) } } }); }
   catch (e) { standards = { ...standards, [key]: prev }; if (!prev) delete standards[key]; renderMain(); toast("Your pick wasn't saved. You may not have edit access."); }
@@ -371,15 +383,17 @@ function productCard(f, i, r) {
     src && has(f.photoNote) ? h("span", { class: "pnote", text: f.photoNote }) : null);
   const b = BASIS[f.basis];
   const kv = (k, v) => h("dl", { class: "kvr" }, h("dt", { text: k }), has(v) ? h("dd", { text: v }) : h("dd", { class: "ns", text: "Not stated" }));
-  const btxt = b ? b[0] + (has(f.basisRev) ? " · " + f.basisRev : "") : "";
+  // Non-breaking spaces keep "Rev 2 ↗" together so a long badge never strands the arrow on its own line.
+  const btxt = b ? b[0] + (has(f.basisRev) ? " ·\u00a0" + f.basisRev.replace(/ /g, "\u00a0") : "") : "";
   const surl = safeUrl(f.sourceUrl);
+  const btip = f.basis === "brand" ? "Maker confirmed at closeout; style and color per construction drawings" : btxt;
   const badge = !b ? null : surl
-    ? h("a", { class: "src srclink", href: surl, target: "_blank", rel: "noopener", style: `--sc: var(${b[1]})`, text: btxt + " ↗", title: "Open source document" })
-    : h("span", { class: "src", style: `--sc: var(${b[1]})`, text: btxt, title: btxt });
+    ? h("a", { class: "src srclink", href: surl, target: "_blank", rel: "noopener", style: `--sc: var(${b[1]})`, text: btxt + "\u00a0↗", title: btip + " (open source document)" })
+    : h("span", { class: "src", style: `--sc: var(${b[1]})`, text: btxt, title: btip });
   const links = [
     url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
-  return h("div", { class: "vs-item", style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
+  return h("div", { class: "vs-item" + (r?.pref?.id === f.id ? " is-pref" : ""), style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
     h("b", { class: "ttl", text: tc(f.name || f.product || "Unnamed") }),
     kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size), kv("Installer", f.subcontractor),
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
