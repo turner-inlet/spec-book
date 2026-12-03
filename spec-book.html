@@ -113,7 +113,7 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .vs-std.none { background: transparent; border-style: dashed; color: var(--faint); }
 .vs-std .st { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
 .vs-std .st.ok { color: var(--save); }
-.vs-none { grid-row: 1 / span 7; align-self: start; font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
+.vs-none { grid-row: 1 / span 8; align-self: start; font-size: .8rem; color: var(--faint); border: 1px dashed var(--border); border-radius: 8px; padding: 12px; }
 .vs-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: subgrid; column-gap: 12px; row-gap: 0; align-items: start; font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
 .vs-photo { grid-column: 1; grid-row: 1 / span 5; position: relative; width: 96px; height: 96px; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; color: var(--faint); font-size: .7rem; }
 .vs-photo img { width: 100%; height: 100%; object-fit: contain; }
@@ -121,7 +121,7 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
 .pnote { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,37,56,.78); color: #eef3f4; font-size: .62rem; padding: 3px 6px; }
 .vs-item > :not(.vs-photo) { grid-column: 2; min-width: 0; }
 .vs-item .ttl { font-size: .86rem; line-height: 1.3; font-weight: 600; padding-bottom: 8px; }
-.kvr { margin: 0; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
+.kvr { margin: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; padding-bottom: 3px; }
 .kvr dt { color: var(--faint); }
 .kvr dd { margin: 0; color: var(--ink); }
 .kvr dd.ns { color: var(--faint); font-style: italic; }
@@ -276,7 +276,7 @@ function matches(f) {
   if (S.cat !== "all" && f.category !== S.cat) return false;
   if (S.zone !== "all" && zoneOf(f) !== S.zone) return false;
   if (!S.q) return true;
-  const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.application, f.line, f.size, f.notes, CAT[f.category]].join(" ").toLowerCase();
+  const hay = [f.code, f.name, f.manufacturer, f.product, f.color, f.subcontractor, f.application, f.line, f.size, f.notes, CAT[f.category]].join(" ").toLowerCase();
   return S.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
 }
 
@@ -297,7 +297,7 @@ function buildRows(filter) {
   return list;
 }
 const stdStatus = sd => sd ? (sd.status === "approved" ? "Approved" : "Draft") : "";
-const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
+const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size], ["Installer", f.subcontractor]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
 
 /* ---------- render ---------- */
 function renderZones() {
@@ -330,7 +330,7 @@ function stdCell(r) {
       h("figcaption", { text: "Example: " + (projName(f.projectId) || "") })) : null,
     h("div", { class: "std-tx" }, h("p", { text: r.std.text }), h("span", { class: "st" + (ok ? " ok" : ""), text: stdStatus(r.std) })));
 }
-const SLOTS = 8; // title, maker, model, color, size, warning, footer, spacer
+const SLOTS = 9; // title, maker, model, color, size, installer, warning, footer, spacer
 function productCard(f, i) {
   const url = safeUrl(f.url), src = imgSrc(f.imageId), psrc = safeUrl(f.imageSource);
   const open = src ? () => lightbox(f) : null;
@@ -350,7 +350,7 @@ function productCard(f, i) {
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
   return h("div", { class: "vs-item", style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
     h("b", { class: "ttl", text: tc(f.name || f.product || "Unnamed") }),
-    kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size),
+    kv("Maker", f.manufacturer), kv("Model", f.product), kv("Color", f.color), kv("Size", f.size), kv("Installer", f.subcontractor),
     has(f.flag) ? h("p", { class: "flag", text: f.flag }) : h("div"),
     h("div", { class: "foot" },
       h("div", { class: "srow" }, h("span", { class: "flabel", text: "Source" }), badge || h("span", { class: "src none", text: "-" })),
