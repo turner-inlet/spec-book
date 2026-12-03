@@ -191,7 +191,6 @@ h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -.005em; color: var(--
       <h1>Inlet Finish Standards</h1>
     </div>
     <div class="hdr-actions"><button id="btn-export" class="btn" hidden>Export to Excel</button></div>
-    <p class="sub">Our standard for each line item, then what each project actually installed, side by side.</p>
   </div>
 </header>
 
@@ -318,6 +317,7 @@ function buildRows(filter) {
   return list;
 }
 const stdStatus = sd => sd ? (sd.status === "approved" ? "Approved" : "Draft") : "";
+const isRoot = u => { try { const x = new URL(u); return /^\/?(en(-us)?\/?)?$/i.test(x.pathname) && !x.search; } catch { return false; } };
 const productText = f => [tc(f.name || ""), ...[["Maker", f.manufacturer], ["Model", f.product], ["Color", f.color], ["Size", f.size], ["Installer", f.subcontractor]].filter(([, v]) => has(v)).map(([k, v]) => `${k}: ${v}`)].filter(has).join(" · ");
 
 /* ---------- render ---------- */
@@ -391,7 +391,7 @@ function productCard(f, i, r) {
   const revEl = !b ? null : surl ? h("a", { class: "srev", href: surl, target: "_blank", rel: "noopener", text: (rev || "Open") + " \u2197", title: "Open source document" })
     : rev ? h("span", { class: "srev", text: rev }) : null;
   const links = [
-    url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: "Product page ↗" }) : null,
+    url ? h("a", { class: "link", href: url, target: "_blank", rel: "noopener", text: isRoot(url) ? "Maker site ↗" : "Product page ↗" }) : null,
     src && psrc && psrc !== url ? h("a", { class: "link", href: psrc, target: "_blank", rel: "noopener", text: "Photo source ↗" }) : null].filter(Boolean);
   return h("div", { class: "vs-item" + (r?.pref?.id === f.id ? " is-pref" : ""), style: `grid-row: ${i * SLOTS + 1} / span ${SLOTS - 1}` }, photo,
     h("b", { class: "ttl", text: tc(f.name || f.product || "Unnamed") }),
@@ -441,38 +441,37 @@ function lightbox(f) {
   document.body.append(box);
 }
 
-/* ---------- export: the same table as the page ---------- */
-const LINK0 = 6; // first project link column in the export table
+/* ---------- export: the Inlet Standard only ---------- */
+const XHEAD = ["Area", "Category", "Line item", "Inlet Standard", "Maker", "Model", "Color", "Size", "Link"];
 function exportTable() {
-  const cols = columns();
-  const out = [["Area", "Category", "Line item", "Inlet Standard", "Standard status", "Match", ...cols.flatMap(p => [`${p.name} product`, `${p.name} link`])]];
-  for (const r of buildRows(null)) out.push([zoneName(r.zone), CAT[r.cat] || "", tc(r.label), r.std?.text || "", stdStatus(r.std), MATCH[r.state][0],
-    ...cols.flatMap(p => { const fs = r.cells[p.id] || []; return [fs.map(productText).join("\n"), fs.map(f => safeUrl(f.url)).filter(Boolean).join("\n")]; })]);
-  return { out, cols };
+  const out = [XHEAD];
+  for (const r of buildRows(null)) {
+    const p = r.pref || {};
+    out.push([zoneName(r.zone), CAT[r.cat] || "", tc(r.label), r.std?.text || "", p.manufacturer || "", p.product || "", p.color || "", p.size || "", safeUrl(p.url) || ""]);
+  }
+  return out;
 }
 function buildWorkbook() {
   const X = window.XLSX, wb = X.utils.book_new();
-  const { out, cols } = exportTable();
+  const out = exportTable(), L = XHEAD.length - 1;
   const ws = X.utils.aoa_to_sheet(out);
-  for (let R = 1; R < out.length; R++) cols.forEach((_, i) => {
-    const c = ws[X.utils.encode_cell({ r: R, c: LINK0 + 1 + i * 2 })];
-    if (c && safeUrl(c.v) && !String(c.v).includes("\n")) c.l = { Target: c.v };
-  });
-  ws["!cols"] = [{ wch: 16 }, { wch: 16 }, { wch: 24 }, { wch: 50 }, { wch: 10 }, { wch: 18 }, ...cols.flatMap(() => [{ wch: 48 }, { wch: 40 }])];
+  for (let R = 1; R < out.length; R++) { const c = ws[X.utils.encode_cell({ r: R, c: L })]; if (c && safeUrl(c.v)) c.l = { Target: c.v }; }
+  ws["!cols"] = [{ wch: 14 }, { wch: 16 }, { wch: 26 }, { wch: 60 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 12 }, { wch: 36 }];
   ws["!autofilter"] = { ref: ws["!ref"] };
-  X.utils.book_append_sheet(wb, ws, "Finish Standards");
+  ws["!freeze"] = { xSplit: 0, ySplit: 1 };
+  X.utils.book_append_sheet(wb, ws, "Inlet Standard");
   return X.write(wb, { bookType: "xlsx", type: "array" });
 }
 function buildCSV() {
   const esc = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return exportTable().out.map(r => r.map(esc).join(",")).join("\n");
+  return exportTable().map(r => r.map(esc).join(",")).join("\n");
 }
 async function exportXlsx() {
   if (!downloads) return;
   const stamp = new Date().toISOString().slice(0, 10);
   try {
-    if (window.XLSX) await downloads.save({ filename: `Inlet Finish Standards ${stamp}.xlsx`, data: new Blob([buildWorkbook()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) });
-    else await downloads.save({ filename: `Inlet Finish Standards ${stamp}.csv`, data: buildCSV() });
+    if (window.XLSX) await downloads.save({ filename: `Inlet Standard ${stamp}.xlsx`, data: new Blob([buildWorkbook()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) });
+    else await downloads.save({ filename: `Inlet Standard ${stamp}.csv`, data: buildCSV() });
   } catch (e) { if (e?.code !== "cancelled" && e?.code !== "declined") toast("The file wasn't saved."); }
 }
 
